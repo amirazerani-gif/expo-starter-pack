@@ -46,3 +46,6 @@ yarn-error.*
 
 # upgrade baselines
 /.upgrade
+
+# project check report (npm run check -- --json)
+check-report.json

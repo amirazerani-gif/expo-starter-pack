@@ -69,6 +69,9 @@ const REQUIRED_IN_PACKAGE = [
   "LICENSE",
   "AGENTS.md",
   "scripts/strip-example.mjs",
+  "scripts/check.mjs",
+  "eslint.config.js",
+  ".github/workflows/ci.yml",
 ];
 const FORBIDDEN_IN_PACKAGE = [
   /^\.env$/,

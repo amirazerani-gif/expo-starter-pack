@@ -39,6 +39,9 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "expo-doctor": "~1.21.9",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -48,7 +51,9 @@
     "web": "expo start --web",
     "gen:api": "node --env-file=.env scripts/gen-api.mjs",
     "mock": "npx -y @stoplight/prism-cli mock -h 0.0.0.0 -p 4010 openapi/openapi.yaml",
-    "strip-example": "node scripts/strip-example.mjs"
+    "strip-example": "node scripts/strip-example.mjs",
+    "lint": "eslint .",
+    "check": "node scripts/check.mjs"
   },
   "private": true
 }
