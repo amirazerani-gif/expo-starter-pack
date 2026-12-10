@@ -15,6 +15,7 @@
  *
  * Checks (ids for --only and --skip), all run from the installed packages:
  *   tsc      tsc --noEmit                   blocking
+ *   env      check-env.mjs (EXPO_PUBLIC_*)  blocking
  *   doctor   expo-doctor (needs internet)   blocking
  *   lint     eslint .                       reported, NOT blocking
  *
@@ -45,7 +46,7 @@
  *                notes: [string], output? }] }
  * status is "passed", "failed", "error" (could not run) or "skipped".
  */
-import { exec, execSync } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -58,7 +59,9 @@ const SHOWN_ISSUES = 10;
 const MAX_ANNOTATIONS = 10;
 /** Detail lines printed under an issue (expo-doctor). The JSON has them all. */
 const MAX_DETAIL_LINES = 40;
-const MAX_BUFFER = 64 * 1024 * 1024;
+/** How long one check may run before it is stopped and reported as stuck. */
+const CHECK_TIMEOUT_MS =
+  (Number(process.env.CHECK_TIMEOUT_SECONDS) || 180) * 1000;
 const TAIL_CHARS = 1500;
 const ESLINT_CONFIGS = [
   "eslint.config.js",
@@ -109,31 +112,69 @@ function tryExec(cmd) {
   }
 }
 
-/** Runs a shell command and always resolves; never throws. */
+const active = new Set();
+
+/** Stops a command and everything it started (a plain kill leaves npx's children running). */
+function killTree(child) {
+  try {
+    if (process.platform === "win32")
+      execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: "ignore" });
+    else process.kill(-child.pid, "SIGKILL");
+  } catch {
+    /* already gone */
+  }
+}
+process.on("SIGINT", () => {
+  for (const child of active) killTree(child);
+  process.exit(130);
+});
+
+/**
+ * Runs a shell command. It resolves with { code, stdout, stderr }, and rejects
+ * only when the command runs longer than CHECK_TIMEOUT_MS, so a stuck tool
+ * becomes a visible result (with its last output) instead of a frozen screen.
+ */
 function run(command) {
-  return new Promise((resolve) => {
-    exec(
-      command,
-      {
-        cwd: process.cwd(),
-        maxBuffer: MAX_BUFFER,
-        // Plain text output: the parsers below read it.
-        env: { ...process.env, CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" },
-      },
-      (error, stdout, stderr) => {
-        const code = !error
-          ? 0
-          : typeof error.code === "number"
-            ? error.code
-            : 1;
-        resolve({
-          code,
-          stdout: stdout ?? "",
-          stderr: stderr ?? "",
-          spawnError: error && typeof error.code !== "number" ? error : null,
-        });
-      },
-    );
+  return new Promise((resolve, reject) => {
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const child = spawn(command, {
+      cwd: process.cwd(),
+      shell: true,
+      detached: process.platform !== "win32",
+      windowsHide: true,
+      // stdin is closed: nothing a tool does can end up waiting for input.
+      stdio: ["ignore", "pipe", "pipe"],
+      // Plain text output: the parsers below read it.
+      env: { ...process.env, CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" },
+    });
+    active.add(child);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      active.delete(child);
+      killTree(child);
+      const error = new Error(`timed out after ${seconds(CHECK_TIMEOUT_MS)}`);
+      error.timedOut = true;
+      error.output = `${stdout}\n${stderr}`;
+      reject(error);
+    }, CHECK_TIMEOUT_MS);
+
+    const done = (code, spawnError = null) => {
+      if (settled) return;
+      settled = true;
+      active.delete(child);
+      clearTimeout(timer);
+      resolve({ code: code ?? 1, stdout, stderr, spawnError });
+    };
+    child.on("error", (e) => done(1, e));
+    child.on("close", (code) => done(code));
   });
 }
 
@@ -344,6 +385,52 @@ async function checkDoctor() {
   );
 }
 
+async function checkEnv() {
+  if (
+    process.env.SKIP_ENV_CHECK &&
+    !/^(0|false)$/i.test(process.env.SKIP_ENV_CHECK)
+  )
+    return passed("skipped (SKIP_ENV_CHECK is set)");
+  if (!has("scripts/check-env.mjs"))
+    return couldNotRun("scripts/check-env.mjs not found");
+
+  // The same validator Metro runs before bundling, plus the .env.example sync.
+  const { validateEnv } = await import(
+    new URL("./check-env.mjs", import.meta.url).href
+  );
+  const r = validateEnv({ example: true });
+  const issues = [...r.errors, ...r.warnings].map((p) => ({
+    file: p.file ?? null,
+    line: null,
+    column: null,
+    severity: p.level,
+    code: p.name ?? "env",
+    message: p.message,
+    ...(p.hint ? { details: [p.hint] } : {}),
+  }));
+  const counts = { errors: r.errors.length, warnings: r.warnings.length };
+
+  if (counts.errors)
+    return failed(
+      `${plural(counts.errors, "error")}, ${plural(counts.warnings, "warning")}`,
+      { counts, issues },
+    );
+  if (r.disabled)
+    return {
+      status: "skipped",
+      off: true,
+      summary: `turned off in ${r.settingsFile} (npm run env:on to enable)`,
+    };
+  const used = r.vars.filter((v) => v.used).length;
+  const base = r.hasSource
+    ? `${plural(used, "variable")} valid (${r.mode}, from ${r.files.join(", ") || "shell variables"})`
+    : "no .env here (CI): only .env.example checked";
+  return passed(
+    counts.warnings ? `${base}, ${plural(counts.warnings, "warning")}` : base,
+    { counts, issues },
+  );
+}
+
 // blocking: a failure fails the run. strictBlocks: --strict makes it blocking.
 const CHECKS = [
   {
@@ -352,6 +439,13 @@ const CHECKS = [
     command: "tsc --noEmit",
     blocking: true,
     run: checkTsc,
+  },
+  {
+    id: "env",
+    name: "Environment",
+    command: "check-env.mjs",
+    blocking: true,
+    run: checkEnv,
   },
   {
     id: "lint",
@@ -427,6 +521,7 @@ const reportedOnly = (r) =>
   !r.blocking && ["failed", "error"].includes(r.status);
 
 const labelOf = (r) => {
+  if (r.off) return yellow("OFF ");
   if (reportedOnly(r)) return yellow("WARN");
   return {
     passed: green("PASS"),
@@ -438,7 +533,7 @@ const labelOf = (r) => {
 
 /** The colour that goes with a result: green, red or yellow. */
 const toneOf = (r) =>
-  reportedOnly(r) || r.status === "error"
+  r.off || reportedOnly(r) || r.status === "error"
     ? yellow
     : r.status === "failed"
       ? red
@@ -460,7 +555,12 @@ const sectionRule = (title, tone) => {
 const interactive =
   !!process.stdout.isTTY && !process.env.CI && !process.env.GITHUB_ACTIONS;
 const TIMINGS_FILE = "node_modules/.cache/check-timings.json";
-const DEFAULT_EXPECTED_MS = { tsc: 15000, lint: 20000, doctor: 20000 };
+const DEFAULT_EXPECTED_MS = {
+  tsc: 15000,
+  env: 1000,
+  lint: 20000,
+  doctor: 20000,
+};
 const BAR_WIDTH = 10;
 
 function readTimings() {
@@ -563,7 +663,12 @@ const results = await Promise.all(
     try {
       outcome = await check.run(options);
     } catch (e) {
-      outcome = couldNotRun(`the check crashed: ${e.message}`);
+      outcome = e.timedOut
+        ? couldNotRun(
+            `stuck: ${e.message} (set CHECK_TIMEOUT_SECONDS to change the limit)`,
+            e.output,
+          )
+        : couldNotRun(`the check crashed: ${e.message}`);
     }
     const result = { ...base, ...outcome, durationMs: Date.now() - t0 };
     progress?.finish(check.id, result);
@@ -653,7 +758,8 @@ for (const r of results) {
   }
 }
 
-const category = (r) => (reportedOnly(r) ? "reported" : r.status);
+const category = (r) =>
+  r.off ? "off" : reportedOnly(r) ? "reported" : r.status;
 const tally = results.reduce(
   (t, r) => ({ ...t, [category(r)]: (t[category(r)] ?? 0) + 1 }),
   {},
@@ -664,6 +770,7 @@ const WORDS = {
   error: "could not run",
   reported: "reported, not blocking",
   skipped: "skipped",
+  off: "turned off",
 };
 const tallyText = Object.keys(WORDS)
   .filter((s) => tally[s])
@@ -734,6 +841,10 @@ if (process.env.GITHUB_ACTIONS === "true") {
     }
     if (r.status === "error")
       say(`::${level} title=${escProp(r.name)}::${esc(r.summary)}`);
+    if (r.off)
+      say(
+        `::warning title=${escProp(r.name)}::${esc(`${r.name} is ${r.summary}`)}`,
+      );
   }
 
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -744,8 +855,12 @@ if (process.env.GITHUB_ACTIONS === "true") {
       "| Check | Result | Details | Time |",
       "|---|---|---|---|",
       ...results.map((r) => {
-        const word = reportedOnly(r) ? "reported (not blocking)" : r.status;
-        const icon = reportedOnly(r) ? "⚠️" : mark[r.status];
+        const word = r.off
+          ? "turned off"
+          : reportedOnly(r)
+            ? "reported (not blocking)"
+            : r.status;
+        const icon = r.off || reportedOnly(r) ? "⚠️" : mark[r.status];
         return `| ${r.name} | ${icon} ${word} | ${r.summary} | ${r.status === "skipped" ? "" : seconds(r.durationMs)} |`;
       }),
     ];

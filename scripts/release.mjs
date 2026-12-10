@@ -70,9 +70,12 @@ const REQUIRED_IN_PACKAGE = [
   "AGENTS.md",
   "scripts/strip-example.mjs",
   "scripts/check.mjs",
+  "scripts/check-env.mjs",
+  "metro.config.js",
   "eslint.config.js",
   ".github/workflows/ci.yml",
 ];
+
 const FORBIDDEN_IN_PACKAGE = [
   /^\.env$/,
   /^\.env\..*local$/,
@@ -84,6 +87,7 @@ const FORBIDDEN_IN_PACKAGE = [
   /^\.expo\//,
   /^\.git\//,
   /^docs\//,
+  /^scripts\/check-env\.config\.json$/,
 ];
 
 // ─── Helpers ────────────────────────────────────────────────────
