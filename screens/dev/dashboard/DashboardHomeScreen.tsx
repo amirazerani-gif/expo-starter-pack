@@ -1,11 +1,12 @@
 /**
  * screens/dev/dashboard/DashboardHomeScreen.tsx
- * Home of the demo dashboard: the signed-in user, links to the two demo
- * screens and sign out. Example-only: safe to delete with the rest of
- * screens/dev and app/(dashboard)/dev.
+ * Home of the demo dashboard: the signed-in user, the cache panel, links to
+ * the two demo screens and sign out. Example-only: safe to delete with the
+ * rest of screens/dev and app/(dashboard)/dev.
  *
  * Every card names the file it is built from.
  */
+import { CachePanel } from "@/components/dev/cachePanel";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -56,6 +57,8 @@ export default function DashboardHomeScreen() {
           Server state from useMe(): hooks/resources/dev/User.r.ts
         </Text>
       </Card>
+
+      <CachePanel />
 
       <Card style={{ gap: spacing.sm }}>
         <Text size="lg" semibold>

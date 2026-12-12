@@ -179,7 +179,7 @@ The exit code is 0 when no blocking check failed, 1 when one found problems, and
 
 ## Persisted Cache
 
-Server data survives closing the app. The TanStack Query cache is saved to disk after every change and restored when the app starts, so a screen shows its last data immediately and refreshes it in the background when it is older than `staleTime`.
+Server data survives closing the app. The TanStack Query cache is saved to disk after every change and restored when the app starts, so a screen shows its last data immediately and refreshes it in the background when it is older than `staleTime` (60 seconds). Refetch on focus and reconnect, pull-to-refresh and invalidation work exactly as before.
 
 Three parts, each in `lib/cache/`:
 
@@ -187,25 +187,81 @@ Three parts, each in `lib/cache/`:
 - the **persister** saves a snapshot of it to storage (at most once per second) and loads it back at launch
 - the **storage** is a small key-value box: a SQLite store (`expo-sqlite`) on iOS and Android, `localStorage` on the web
 
-SQLite is used instead of AsyncStorage because the cache is saved as one value, and AsyncStorage on Android cannot read a single value larger than 2 MB (6 MB in total).
+SQLite is used instead of AsyncStorage because the cache is saved as one value, and AsyncStorage on Android cannot read a single value larger than 2 MB (6 MB in total). `expo-sqlite` is a native module: rebuild your development build after adding it.
 
-Nothing needs syncing by hand. Invalidating, refetching or removing a query changes the cache, and the next snapshot replaces the saved one.
+Resource hooks do not change. A hook never touches the storage or a key: every successful query is saved unless it opts out.
+
+**Keeping a query out of the saved cache.** Set `persist: false` in the query's `meta`, in the shared options function so every use of the key agrees. It sits next to `reportErrors` and is typed.
+
+```ts
+export const meOptions = () =>
+  $api.queryOptions("get", "/v1/me", undefined, {
+    select: (res) => res.data,
+    meta: { reportErrors: true, persist: false }, // not written to disk
+  });
+```
+
+| You want | Write this |
+|---|---|
+| Normal data, kept across launches | Nothing: this is the default |
+| Not written to disk, still reused during the session | `meta: { persist: false }` |
+| Always live: never reuse old data at all | `meta: { persist: false }` plus `staleTime: 0` and `gcTime: 0` |
+
+`persist: false` only keeps the response off the disk: it is still held in memory (the default `gcTime` is 7 days, see below), so add `gcTime: 0` for sensitive or fast-changing data. The saved copy is stored unencrypted, unlike the token in SecureStore, so use `persist: false` for responses you would not want sitting unencrypted on the phone (personal or payment data, or anything that returns a secret). Mutations are never saved, so the token a login returns never reaches the disk.
+
+**Invalidation and removal need no extra code.** They change the cache, and the next snapshot replaces the saved one:
+
+```ts
+// marked stale, refetched if a screen shows it, and saved
+queryClient.invalidateQueries({
+  queryKey: $api.queryOptions("get", "/v1/items").queryKey,
+});
+// gone from memory and, within a second, from disk
+queryClient.removeQueries({ queryKey: itemOptions(id).queryKey });
+```
+
+An invalidated query is saved as stale and refetches when a screen uses it after the next launch.
+
+**Clearing the cache.** `clearCache()` cancels in-flight queries, empties the cache and deletes the saved copy at once:
+
+```ts
+import { clearCache } from "@/lib/queryClient";
+
+await clearCache(); // memory and disk
+```
+
+It runs by itself when the session ends (logout, an expired token, or a launch with no token), so no data survives to the next user. Data from a guest session is therefore not kept across launches.
+
+**Looking inside the cache.**
+
+```ts
+import { getCacheInfo } from "@/lib/cache/persist";
+import { queryClient } from "@/lib/queryClient";
+
+// In memory
+queryClient.getQueryCache().getAll();                 // every query held
+queryClient.getQueryData(key);                        // the data of one
+queryClient.getQueryState(key);                       // status, dataUpdatedAt, isInvalidated
+
+// On disk
+const info = await getCacheInfo(queryClient);
+// { inMemory, saved, savedQueries, savedHashes, savedSize, savedAt }
+```
+
+`savedHashes` holds the `queryHash` of each saved query, so `query.queryHash` tells you whether a given query is on disk. `savedSize` is in characters and `savedAt` in milliseconds since the epoch. `useIsRestoring()` from `@tanstack/react-query` is `true` while the saved cache loads at launch; queries wait for it, so screens rarely need it.
+
+**The Cache panel.** Sign in and open the demo dashboard home: the Cache card is a live window onto all of this. A dark list shows every query in memory with its age, whether it is fresh or stale, and whether it is on disk; below it are the totals for the saved copy (queries, size, last saved), a Clear cache button and a Reload app button. Open Items, watch its row appear and turn "on disk", tap Reload app and the rows return before any screen asks for data: that is the restore. The panel is example-only and goes with `npm run strip-example`; `getCacheInfo()` stays.
+
+**Settings** (all in `lib/cache/persist.ts` unless noted):
 
 | I want to... | Do this |
 |---|---|
-| Change how long data is kept | `CACHE_MAX_AGE` in `lib/cache/persist.ts` (default 7 days) |
-| Discard old caches after a response shape changes | Bump `CACHE_VERSION` in `lib/cache/persist.ts` |
-| Keep a query out of the saved cache | `meta: { persist: false }` on the query |
-| Clear the cache from code | `await clearCache()` from `lib/queryClient.ts`, in memory and on disk |
+| Change how long data is kept | `CACHE_MAX_AGE` (default 7 days) |
+| Discard old caches after a response shape changes | Bump `CACHE_VERSION` |
+| Change how often the cache is written | `throttleTime` in `createAsyncStoragePersister` (default 1 second) |
 | Use another storage | Edit `lib/cache/storage.ts`: any object with `getItem`, `setItem` and `removeItem` |
 
-**What is saved.** Every successful query, except those marked `persist: false`. Mutations and failed queries are never saved. The data is stored unencrypted, unlike the token in SecureStore, so mark queries that return sensitive data with `persist: false`.
-
-**Sign-out.** When the session ends (logout, an expired token, or a launch with no token), the cache is emptied and the saved copy is deleted at once. Data from a guest session is therefore not kept across launches.
-
-**Keep `gcTime` at `CACHE_MAX_AGE` or higher.** `lib/queryClient.ts` sets it for you. With TanStack's 5 minute default, unused queries are garbage collected and dropped from the saved cache.
-
-`expo-sqlite` is a native module: rebuild your development build after adding it.
+Keep `gcTime` at `CACHE_MAX_AGE` or higher. `lib/queryClient.ts` sets it for you: with TanStack's 5 minute default, unused queries are garbage collected and dropped from the saved cache.
 
 ## Project Structure
 

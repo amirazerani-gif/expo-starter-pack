@@ -302,11 +302,31 @@ running:  cache change ──▶ persister (throttled) ──▶ storage
 sign-out: clear memory ──▶ delete the saved copy at once
 ```
 
+Resource hooks are unchanged: they never touch the storage or a key.
+
 - **Storage** (`lib/cache/storage.ts`): a SQLite key-value store from `expo-sqlite`, in its own database file. On the web, `storage.web.ts` uses `localStorage` (and nothing during static rendering). SQLite replaces AsyncStorage because the cache is one saved value and AsyncStorage on Android cannot read a value over 2 MB.
-- **Invalidation needs no code.** Invalidating, refetching and `removeQueries` all change the cache, so the next snapshot overwrites the saved one. An invalidated query is saved as stale and refetches after the next launch.
-- **What is saved** (`persistOptions` in `lib/cache/persist.ts`): successful queries, except `meta: { persist: false }`. Mutations are not saved. The data is unencrypted, unlike the token in SecureStore.
+- **What is saved** (`persistOptions` in `lib/cache/persist.ts`): successful queries, except those with `meta: { persist: false }`. Mutations and failed queries are not saved, so a login's token never reaches the disk. The saved copy is unencrypted, unlike the token in SecureStore.
+- **Opting out.** `persist: false` goes in the query's `meta`, in the shared options function (like `reportErrors`; it is typed in `lib/queryClient.ts`). It only keeps the data off the disk. For data that must always be live, also set `staleTime: 0` and `gcTime: 0` on the query, because the global `gcTime` keeps unused queries in memory for `CACHE_MAX_AGE`.
+- **Invalidation needs no code.** Invalidating, refetching and `removeQueries` all change the cache, so the next snapshot overwrites the saved one. An invalidated query is saved as stale and refetches when a screen uses it after the next launch. Restored data follows the normal rules: under `staleTime` (60 seconds) it is fresh and no request is made, older it is shown and refetched.
 - **Lifetime.** `CACHE_MAX_AGE` (7 days) is how long a snapshot is restored, and `gcTime` in `lib/queryClient.ts` uses the same value: `gcTime` must not be lower, or unused queries are garbage collected and drop out of the snapshot. `CACHE_VERSION` is the TanStack `buster`: a snapshot saved under another version is discarded, so bump it when a response shape changes.
-- **Clearing.** `clearCache()` (from `lib/queryClient.ts`) cancels in-flight queries, empties the cache and deletes the saved copy. Emptying memory alone is not enough, because the next snapshot is written after the throttle, and an app closed in between would keep the old data on disk.
+- **Clearing.** `clearCache()` cancels in-flight queries, empties the cache and deletes the saved copy. Emptying memory alone is not enough, because the next snapshot is written after the throttle, and an app closed in between would keep the old data on disk. It runs when the auth status becomes `guest` (logout, a 401, or a launch with no token).
+
+**API reference.**
+
+| Export | From | What it is |
+|---|---|---|
+| `queryClient` | `lib/queryClient.ts` | The QueryClient. `getQueryCache().getAll()`, `getQueryData(key)` and `getQueryState(key)` read what is in memory |
+| `clearCache()` | `lib/queryClient.ts` | Cancels queries, empties the cache and deletes the saved copy |
+| `getCacheInfo(client)` | `lib/cache/persist.ts` | Reads the cache for display: `{ inMemory, saved, savedQueries, savedHashes, savedSize, savedAt }` (`CacheInfo`) |
+| `CACHE_MAX_AGE`, `CACHE_VERSION` | `lib/cache/persist.ts` | How long a snapshot is kept, and its version |
+| `persistOptions` | `lib/cache/persist.ts` | What the provider in the root layout receives: the persister, `maxAge`, `buster` and what is saved |
+| `persister` | `lib/cache/persist.ts` | The courier: `restoreClient()` reads the saved snapshot, `removeClient()` deletes it |
+| `wipeCache(client)` | `lib/cache/persist.ts` | What `clearCache()` calls, for any QueryClient |
+| `cacheStorage` | `lib/cache/storage.ts` | The key-value box (SQLite, or `localStorage` on the web) |
+| `meta: { persist: false }` | a query's options | Keeps that query out of the saved cache |
+| `useIsRestoring()` | `@tanstack/react-query` | `true` while the saved cache loads at launch |
+
+- **Seeing it.** The Cache panel on the demo dashboard home (`components/dev/cachePanel.tsx`) lists the queries in memory live (age, fresh or stale, on disk or not), shows the saved copy's totals through `getCacheInfo()`, and has Clear cache and Reload app buttons. It is example-only; `getCacheInfo()` stays after `strip-example`.
 
 ## Auth
 

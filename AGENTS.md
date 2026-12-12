@@ -44,7 +44,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 10. A string option that names a spec field (like `pageParamName`) needs a `satisfies QueryParamName<...>` guard.
 11. Uploads: `multipart({ field: { uri, name, type } })`.
 12. After a schema change, run `npm run gen:api` and fix every type error.
-13. The query cache is saved to disk and restored at launch. Every successful query is saved unless it sets `meta: { persist: false }`: set it on queries that return sensitive data (the saved copy is unencrypted). Never write to the cache storage directly, and clear it with `clearCache()` from `lib/queryClient.ts`. `gcTime` must stay at or above `CACHE_MAX_AGE` (`lib/cache/persist.ts`), and `CACHE_VERSION` is bumped when a response shape changes.
+13. The query cache is saved to disk and restored at launch. Every successful query is saved unless it sets `meta: { persist: false }`: set it on queries that return sensitive data (the saved copy is unencrypted). Never write to the cache storage directly: clear it with `clearCache()` from `lib/queryClient.ts` and inspect it with `getCacheInfo()` from `lib/cache/persist.ts`. For data that must always be live, also set `staleTime: 0` and `gcTime: 0` on the query. `gcTime` must stay at or above `CACHE_MAX_AGE` (`lib/cache/persist.ts`), and `CACHE_VERSION` is bumped when a response shape changes.
 
 ## UI rules
 

@@ -27,7 +27,10 @@ import {
   defaultShouldDehydrateQuery,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
+import type {
+  PersistedClient,
+  PersistQueryClientOptions,
+} from "@tanstack/react-query-persist-client";
 import { cacheStorage } from "./storage";
 
 /** How long saved data is kept, in milliseconds. */
@@ -36,9 +39,12 @@ export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 /** Bump when a response shape changes so old saved caches are discarded. */
 export const CACHE_VERSION = "1";
 
+/** The key the saved cache is stored under. */
+const CACHE_KEY = "query-cache";
+
 export const persister = createAsyncStoragePersister({
   storage: cacheStorage,
-  key: "query-cache",
+  key: CACHE_KEY,
   // The cache is saved at most once per interval, with the latest snapshot.
   throttleTime: 1000,
 });
@@ -64,4 +70,51 @@ export async function wipeCache(client: QueryClient) {
   void client.cancelQueries();
   client.clear();
   await persister.removeClient();
+}
+
+/** What the cache holds right now, in memory and on disk. */
+export type CacheInfo = {
+  /** Queries held in memory. */
+  inMemory: number;
+  /** Whether a saved copy exists on disk. */
+  saved: boolean;
+  /** Queries in the saved copy. */
+  savedQueries: number;
+  /** The query hashes in the saved copy (`query.queryHash`). */
+  savedHashes: string[];
+  /** Size of the saved copy, in characters. */
+  savedSize: number;
+  /** When the saved copy was written, in milliseconds since the epoch. */
+  savedAt: number | null;
+};
+
+/**
+ * Reads the state of the cache for display (the Cache panel on the demo
+ * dashboard uses it). It reads the saved copy as stored, so it shows what
+ * the next launch would restore.
+ */
+export async function getCacheInfo(client: QueryClient): Promise<CacheInfo> {
+  const info: CacheInfo = {
+    inMemory: client.getQueryCache().getAll().length,
+    saved: false,
+    savedQueries: 0,
+    savedHashes: [],
+    savedSize: 0,
+    savedAt: null,
+  };
+  try {
+    const raw = await cacheStorage?.getItem(CACHE_KEY);
+    if (!raw) return info;
+    const saved = JSON.parse(raw) as PersistedClient;
+    return {
+      ...info,
+      saved: true,
+      savedQueries: saved.clientState.queries.length,
+      savedHashes: saved.clientState.queries.map((query) => query.queryHash),
+      savedSize: raw.length,
+      savedAt: saved.timestamp,
+    };
+  } catch {
+    return info;
+  }
 }
