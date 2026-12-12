@@ -3,8 +3,13 @@
  * The single QueryClient, plus everything that connects TanStack Query to
  * the app: connectivity, app focus, global error routing and sign-out cleanup.
  *
- * Wiring: import `queryClient` into <QueryClientProvider> and call
- * useAppFocus() once, both in the root layout.
+ * Wiring: pass `queryClient` to <PersistQueryClientProvider> (with
+ * `persistOptions` from lib/cache/persist.ts) and call useAppFocus() once,
+ * both in the root layout.
+ *
+ * Persistence: the cache is saved to disk and restored at launch (see
+ * lib/cache/persist.ts). `clearCache()` empties it, in memory and on disk.
+ * A query that returns sensitive data opts out with `meta: { persist: false }`.
  *
  * Error routing:
  *  - Mutations: failures toast by default. A mutation that feeds a form with
@@ -15,6 +20,7 @@
  *    the user. Opt in per query with `meta: { reportErrors: true }`.
  */
 import { isApiError } from "@/api/errors";
+import { CACHE_MAX_AGE, wipeCache } from "@/lib/cache/persist";
 import { useErrorStore } from "@/stores/core/error.store";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import NetInfo from "@react-native-community/netinfo";
@@ -35,6 +41,8 @@ declare module "@tanstack/react-query" {
     queryMeta: {
       /** Toast when this query fails. Default: silent. */
       reportErrors?: boolean;
+      /** Set to false to keep this query's data out of the saved cache. */
+      persist?: boolean;
     };
     mutationMeta: {
       /** Skip the global toast for 4xx; the call site shows the error inline. */
@@ -71,6 +79,9 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,
+      // Must be at least the persisted maxAge, or unused queries are garbage
+      // collected (and dropped from the saved cache) after 5 minutes.
+      gcTime: CACHE_MAX_AGE,
       // A 4xx fails the same way every time, so only 5xx and network
       // failures are retried (twice).
       retry: (count, error) => !isInlineHandleable(error) && count < 2,
@@ -94,12 +105,21 @@ export const queryClient = new QueryClient({
   }),
 });
 
+// ─── Clearing the cache ───────────────────────────────────────
+/**
+ * Cancels in-flight queries and empties the cache, in memory and on disk.
+ * Call it from anywhere, for example behind a "Clear cache" button.
+ */
+export const clearCache = () => wipeCache(queryClient);
+
 // ─── Sign-out cleanup ─────────────────────────────────────────
 // Whatever ends the session (logout, 401, account deletion), in-flight
-// requests are cancelled and no cached data survives to the next user.
+// requests are cancelled and no cached data survives to the next user, in
+// memory or on disk.
 useAuthStore.subscribe((state, prev) => {
   if (state.status === "guest" && prev.status !== "guest") {
-    void queryClient.cancelQueries();
-    queryClient.clear();
+    clearCache().catch((error) =>
+      console.error("[cache] could not delete the saved cache", error),
+    );
   }
 });

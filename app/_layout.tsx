@@ -7,7 +7,8 @@
  * see an undetermined auth state. /me loads later, in the background.
  * The fonts to load are `appFonts` in theme/typography.ts.
  *
- * Provider tree: gestures > query client > safe area > navigation theme.
+ * Provider tree: gestures > query client (restores the saved cache, then keeps
+ * it saved, see lib/cache/persist.ts) > safe area > navigation theme.
  * <ErrorToastListener /> and <ToastHost /> sit inside it to display global
  * errors. useConnectivityGuard sends the user to /no-internet while offline
  * and back to the previous route when the connection returns.
@@ -17,11 +18,12 @@
  */
 import { ToastHost } from "@/components/ui/toast";
 import { ErrorToastListener } from "@/hooks/core/useErrorListener";
+import { persistOptions } from "@/lib/cache/persist";
 import { queryClient, useAppFocus } from "@/lib/queryClient";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { appFonts } from "@/theme";
 import NetInfo from "@react-native-community/netinfo";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import {
   DarkTheme,
@@ -119,7 +121,10 @@ function RootLayoutNav() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+      >
         <SafeAreaProvider>
           <ThemeProvider
             value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
@@ -152,7 +157,7 @@ function RootLayoutNav() {
             <ToastHost />
           </ThemeProvider>
         </SafeAreaProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }

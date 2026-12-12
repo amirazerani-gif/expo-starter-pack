@@ -17,6 +17,7 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **Typed networking.** One `openapi-fetch` client plus `openapi-react-query`. Request and response types, and every cache key, are derived from your OpenAPI spec. Nothing is written by hand.
 - **Resource hooks.** One file per API resource in `hooks/resources/`. Screens call hooks and render.
 - **Caching built in.** TanStack Query handles caching, expiry, refetch on focus and reconnect, retries and pagination.
+- **Persisted cache.** The cache is saved to disk and restored at launch, so screens show their last data instantly after the app is closed and opened again. It is wiped on sign-out and can be cleared from code. See [Persisted Cache](#persisted-cache).
 - **Auth.** A small Zustand store owns the token (persisted in SecureStore). A route guard protects the `(dashboard)` group, and an expired token signs the user out automatically.
 - **Global error handling.** One `ApiError` type, one error store and toasts, with per-request flags for screens that show errors inline.
 - **Navigation shell.** A floating tab bar with a menu panel, a header with an account entry, and a guarded dashboard.
@@ -176,6 +177,36 @@ The exit code is 0 when no blocking check failed, 1 when one found problems, and
 
 `expo-doctor` compares your dependencies with the versions Expo currently expects for your SDK, so it starts failing when Expo publishes patch updates. `npx expo install --check` lists them and `npx expo install --fix` applies them.
 
+## Persisted Cache
+
+Server data survives closing the app. The TanStack Query cache is saved to disk after every change and restored when the app starts, so a screen shows its last data immediately and refreshes it in the background when it is older than `staleTime`.
+
+Three parts, each in `lib/cache/`:
+
+- the **cache** is the QueryClient's memory, as before
+- the **persister** saves a snapshot of it to storage (at most once per second) and loads it back at launch
+- the **storage** is a small key-value box: a SQLite store (`expo-sqlite`) on iOS and Android, `localStorage` on the web
+
+SQLite is used instead of AsyncStorage because the cache is saved as one value, and AsyncStorage on Android cannot read a single value larger than 2 MB (6 MB in total).
+
+Nothing needs syncing by hand. Invalidating, refetching or removing a query changes the cache, and the next snapshot replaces the saved one.
+
+| I want to... | Do this |
+|---|---|
+| Change how long data is kept | `CACHE_MAX_AGE` in `lib/cache/persist.ts` (default 7 days) |
+| Discard old caches after a response shape changes | Bump `CACHE_VERSION` in `lib/cache/persist.ts` |
+| Keep a query out of the saved cache | `meta: { persist: false }` on the query |
+| Clear the cache from code | `await clearCache()` from `lib/queryClient.ts`, in memory and on disk |
+| Use another storage | Edit `lib/cache/storage.ts`: any object with `getItem`, `setItem` and `removeItem` |
+
+**What is saved.** Every successful query, except those marked `persist: false`. Mutations and failed queries are never saved. The data is stored unencrypted, unlike the token in SecureStore, so mark queries that return sensitive data with `persist: false`.
+
+**Sign-out.** When the session ends (logout, an expired token, or a launch with no token), the cache is emptied and the saved copy is deleted at once. Data from a guest session is therefore not kept across launches.
+
+**Keep `gcTime` at `CACHE_MAX_AGE` or higher.** `lib/queryClient.ts` sets it for you. With TanStack's 5 minute default, unused queries are garbage collected and dropped from the saved cache.
+
+`expo-sqlite` is a native module: rebuild your development build after adding it.
+
 ## Project Structure
 
 ```
@@ -206,6 +237,7 @@ stores/
   core/                    Error store
   dev|prod/                Auth store
 lib/
+  cache/                   The saved query cache: persister, storage, clearing
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
 openapi/openapi.yaml       Demo contract served by the mock

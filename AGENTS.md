@@ -22,7 +22,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `screens/`: screen implementations. `components/ui/`: the UI kit. `components/navigation/`: tab bar, header, drawer content.
 - `api/`: client, `$api`, errors, pagination, type helpers. `api/schema.d.ts` is generated: never edit it.
 - `hooks/resources/<dev|prod>/*.r.ts`: one file per API resource. `hooks/core/`: shared hooks.
-- `stores/`: zustand stores. `theme/`: tokens, sizes, typography. `lib/queryClient.ts`: the query client and its wiring.
+- `stores/`: zustand stores. `theme/`: tokens, sizes, typography. `lib/queryClient.ts`: the query client and its wiring. `lib/cache/`: the saved (persisted) query cache.
 - Import with the `@/` alias, never long relative paths.
 
 ## Naming
@@ -44,6 +44,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 10. A string option that names a spec field (like `pageParamName`) needs a `satisfies QueryParamName<...>` guard.
 11. Uploads: `multipart({ field: { uri, name, type } })`.
 12. After a schema change, run `npm run gen:api` and fix every type error.
+13. The query cache is saved to disk and restored at launch. Every successful query is saved unless it sets `meta: { persist: false }`: set it on queries that return sensitive data (the saved copy is unencrypted). Never write to the cache storage directly, and clear it with `clearCache()` from `lib/queryClient.ts`. `gcTime` must stay at or above `CACHE_MAX_AGE` (`lib/cache/persist.ts`), and `CACHE_VERSION` is bumped when a response shape changes.
 
 ## UI rules
 
@@ -63,7 +64,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 
 - Public tabs live in `app/(tabs)`; a tab appears when its screen has a `tabBarIcon` option. The tab bar navigates with `navigateToTab(route.key)` (the route key, not the name).
 - `app/(dashboard)/_layout.tsx` is the guard: guests go to login, signed-in users outside `VALID_DASHBOARD_GROUPS` go to `DEFAULT_GROUP`. A new group is a folder with its own `_layout.tsx` plus an entry in `VALID_DASHBOARD_GROUPS`.
-- Auth status is `loading | authed | guest`; the root layout holds the splash until it is not `loading`. A 401 on a request that carried a token clears the session; when the status becomes `guest`, `lib/queryClient.ts` cancels queries and clears the cache.
+- Auth status is `loading | authed | guest`; the root layout holds the splash until it is not `loading`. A 401 on a request that carried a token clears the session; when the status becomes `guest`, `lib/queryClient.ts` cancels queries and clears the cache, in memory and on disk.
 - Roles are server state: read them from `useMe()`, never from the auth store.
 
 ## Environment variables

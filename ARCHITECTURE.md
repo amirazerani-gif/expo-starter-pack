@@ -292,6 +292,22 @@ const general = inline && !fields.name && !fields.email ? inline.message : null;
 
 Queries retry twice on 5xx and network failures and never on 4xx (`lib/queryClient.ts`); mutations never retry, so a form cannot be silently submitted twice. Requests pause while offline and resume on reconnect, and the root layout redirects to `/no-internet` while the device is offline and back to the previous route afterwards.
 
+### Persisted cache
+
+The query cache is saved to disk and restored at launch (`lib/cache/`), so data survives closing the app. The `<PersistQueryClientProvider>` in the root layout restores the saved snapshot first, then keeps it saved: the persister writes a fresh snapshot after every cache change, at most once per second, and the latest snapshot wins.
+
+```
+launch:   storage ──read──▶ persister ──▶ QueryClient (memory) ──▶ screens, then a background refetch if stale
+running:  cache change ──▶ persister (throttled) ──▶ storage
+sign-out: clear memory ──▶ delete the saved copy at once
+```
+
+- **Storage** (`lib/cache/storage.ts`): a SQLite key-value store from `expo-sqlite`, in its own database file. On the web, `storage.web.ts` uses `localStorage` (and nothing during static rendering). SQLite replaces AsyncStorage because the cache is one saved value and AsyncStorage on Android cannot read a value over 2 MB.
+- **Invalidation needs no code.** Invalidating, refetching and `removeQueries` all change the cache, so the next snapshot overwrites the saved one. An invalidated query is saved as stale and refetches after the next launch.
+- **What is saved** (`persistOptions` in `lib/cache/persist.ts`): successful queries, except `meta: { persist: false }`. Mutations are not saved. The data is unencrypted, unlike the token in SecureStore.
+- **Lifetime.** `CACHE_MAX_AGE` (7 days) is how long a snapshot is restored, and `gcTime` in `lib/queryClient.ts` uses the same value: `gcTime` must not be lower, or unused queries are garbage collected and drop out of the snapshot. `CACHE_VERSION` is the TanStack `buster`: a snapshot saved under another version is discarded, so bump it when a response shape changes.
+- **Clearing.** `clearCache()` (from `lib/queryClient.ts`) cancels in-flight queries, empties the cache and deletes the saved copy. Emptying memory alone is not enough, because the next snapshot is written after the throttle, and an app closed in between would keep the old data on disk.
+
 ## Auth
 
 ### The store (`stores/dev/auth.store.ts`)
@@ -305,7 +321,7 @@ Owns client state only: `token` and `status` (`loading`, `authed` or `guest`), p
 3. **Requests.** The client middleware reads the token on every request.
 4. **Sign out.** `useLogout()` calls the endpoint and clears the session even if the request fails.
 5. **Expired token.** A 401 on an authenticated request clears the session.
-6. **Cleanup.** When the status becomes `guest` for any reason, `lib/queryClient.ts` cancels in-flight queries and clears the cache, so no data leaks to the next user.
+6. **Cleanup.** When the status becomes `guest` for any reason, `lib/queryClient.ts` calls `clearCache()`: in-flight queries are cancelled and the cache is emptied in memory and on disk, so no data leaks to the next user. This includes a launch with no stored token, so guest data is not kept across launches.
 7. **Redirect.** The dashboard guard sees `guest` and returns the user to login. No extra code is needed in the logout button.
 
 ### Switching to a real backend
@@ -540,6 +556,8 @@ Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=tr
 | Name a request or response type | `JsonBody`, `ResData` or `ResItem` from `api/types.ts` |
 | Show a mutation error inline | `meta: { skipGlobalError: true }` and read `error.fieldErrors` |
 | Toast a failed query | `meta: { reportErrors: true }` |
+| Keep a query out of the saved cache | `meta: { persist: false }` |
+| Clear the cache (memory and disk) | `await clearCache()` from `lib/queryClient.ts` |
 | Refresh data after a write | `invalidateQueries` with `$api.queryOptions(...).queryKey` |
 | Store a UI toggle | A small Zustand store in `stores/` |
 | Protect a screen | Place it under `(dashboard)` |
