@@ -60,7 +60,7 @@ export const QUICK_START: { title: string; text: string; code?: string }[] = [
   },
   {
     title: "Point it at the mock",
-    text: "Copy the environment file, then set EXPO_PUBLIC_API_DEV_URL to http://<your-LAN-IP>:4010 so a physical phone can reach the mock. Emulators use their own host address.",
+    text: "Copy the environment file, then set EXPO_PUBLIC_API_DEV_URL to http://<your-LAN-IP>:4010 so a physical phone can reach the mock. Emulators use their own host address. The app checks this file before it starts and tells you what to fix if a value is still a placeholder.",
     code: "cd my-app\ncp .env.example .env\nnpm install",
   },
   {
@@ -98,7 +98,8 @@ lib/
   constants/dev/   the guide's text (example only)
   queryClient.ts   the query client and its wiring
 openapi/           the demo contract served by the mock
-scripts/           gen-api.mjs, strip-example.mjs`;
+scripts/           cli.mjs (npm run cli), commands/, lib/
+metro.config.js    checks the env values before anything is bundled`;
 
 export const CUSTOMIZE: { icon: IconName; title: string; text: string }[] = [
   {

@@ -22,6 +22,9 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **Navigation shell.** A floating tab bar with a menu panel, a header with an account entry, and a guarded dashboard.
 - **UI kit and theme.** Token-based theme with light and dark mode, one size scale, one place to set the font, and a full set of documented components (buttons, inputs, switches, dropdowns, modals, toasts and more). See [The UI Kit](#the-ui-kit).
 - **Mock backend.** `npm run mock` serves the demo contract with Prism, so login, items and profile work immediately.
+- **Environment validation.** The `EXPO_PUBLIC_*` values are checked before anything is bundled, so a leftover placeholder, a typo or a forgotten variable stops with a clear message instead of failing at runtime or shipping pointing at the wrong server. See [Environment Validation](#environment-validation).
+- **Project checks and CI.** `npm run check` runs the type-check, the environment check, lint and `expo-doctor` in one report, and a GitHub Actions workflow runs it on every push to `main` and every pull request. See [Project Checks and CI](#project-checks-and-ci).
+- **One CLI for the scripts.** `npm run cli` lists them. They are plain Node files you can open and change. See [Commands](#commands).
 - **A guide inside the app.** The Home and Data tabs document the template with live examples, and the demo dashboard shows every data pattern working. Remove all of it with one command.
 
 ## Requirements
@@ -42,7 +45,7 @@ npm run mock                # terminal 1: mock API on port 4010
 npx expo start              # terminal 2: the app
 ```
 
-In `.env`, set `EXPO_PUBLIC_API_DEV_URL` to `http://<your-LAN-IP>:4010` so a physical phone can reach the mock (the file lists the emulator and simulator addresses too). Then sign in with any non-empty login and password and you land on the demo dashboard.
+In `.env`, set `EXPO_PUBLIC_API_DEV_URL` to `http://<your-LAN-IP>:4010` so a physical phone can reach the mock (the file lists the emulator and simulator addresses too). Then sign in with any non-empty login and password and you land on the demo dashboard. `npx expo start` checks these values first and stops with a message if one is still a placeholder (see [Environment Validation](#environment-validation)).
 
 The mock returns canned responses and stores nothing: any credentials work, and created or edited items are not saved. It exists so you can see the architecture working.
 
@@ -73,7 +76,7 @@ EXPO_PUBLIC_API_DEV_URL=https://staging.yourapp.com/api  # dev / staging root
 EXPO_PUBLIC_IS_TESTING=true                              # true -> dev URL, false -> production URL
 ```
 
-Restart with `npx expo start -c`; environment values are baked in at build time.
+Restart with `npx expo start -c`; environment values are baked in at build time, and they are checked before the app bundles (see [Environment Validation](#environment-validation)).
 
 **2. Generate types from your spec.** Set `OPENAPI_URL` to your backend's OpenAPI document (a URL or a file path), then run:
 
@@ -100,6 +103,78 @@ Do the same for `hooks/resources/dev` imports (`git grep -n "resources/dev"`): t
 - Different auth rules: edit the middleware in `api/client.ts` (the header and the sign-out status).
 
 **6. Replace the sample screens.** Point the login fields at your credentials, and build your own dashboard group (or run the strip script for an empty one).
+
+## Environment Validation
+
+A wrong environment value is the classic "works on my machine" failure, and the worst version of it ships to users pointing at the wrong server. The template checks the values before anything is bundled.
+
+**What it checks** (the rules live in `scripts/commands/env/schema.mjs`):
+
+| Problem | Result |
+|---|---|
+| `EXPO_PUBLIC_IS_TESTING` is not exactly `true` or `false` (for example `True`) | Error: the app would silently use the production URL |
+| `EXPO_PUBLIC_IS_TESTING` is missing | Warning: it is treated as `false` |
+| The URL in use is missing, empty or still a placeholder from `.env.example` | Error |
+| The URL in use is not a valid `http(s)` URL | Error |
+| `localhost` while testing | Warning: a physical phone cannot reach it |
+| `http://` in production mode | Warning |
+
+Only the URL the app will use is checked (`EXPO_PUBLIC_API_DEV_URL` while testing, `EXPO_PUBLIC_API_BASE_URL` otherwise), so the placeholder production URL in `.env.example` does not block development.
+
+**Production bundles are stricter.** Release builds, EAS builds and `expo export` (what `eas update` runs) are production bundles, and a mistake there reaches users. In them `EXPO_PUBLIC_IS_TESTING=true`, a `localhost` URL and a completely empty environment are all errors.
+
+**Where it runs.** Automatically, from `metro.config.js`, before every command that bakes the values into the app:
+
+- `npx expo start` and `npm start`
+- `npx expo run:android` and `npx expo run:ios`
+- `npx expo export`, which is what `eas update` runs
+- release builds, and EAS builds (they fail in the "Bundle JavaScript" step)
+- `npm run check`
+
+Values are read the way Expo reads them, first match wins: shell variables, `.env.<mode>.local`, `.env.local`, `.env.<mode>`, `.env`. For an EAS build or update, that means the variables of the EAS environment you build or publish with.
+
+```bash
+npm run check:env                        # validate now
+npm run check:env -- --mode production   # validate as a release build would
+npm run env:off                          # turn the validation off
+npm run env:on                           # turn it back on (the default)
+npm run env:status                       # show whether it is on
+```
+
+`env:off` saves the setting in `scripts/env.config.json`. Commit that file and the validation is off for everyone, CI and EAS builds included, so only do it on purpose. For a single run, set `SKIP_ENV_CHECK=1` instead (Windows cmd: `set SKIP_ENV_CHECK=1` first).
+
+**Add a variable.** Add an entry to `VARS` in `scripts/commands/env/schema.mjs`, read it in code as the literal `process.env.EXPO_PUBLIC_NAME` (Metro only inlines variables written out in full), and add a line to `.env.example`. `npm run check` fails when the schema and `.env.example` disagree.
+
+**Limits.** It checks that values are well formed, not that they point at the right server. It runs when a command starts, so editing `.env` while the dev server runs does not re-run it.
+
+> **Using an AI assistant?** Tell it the project uses this template and point it at [AGENTS.md](./AGENTS.md). A failing "Environment check" is the validation doing its job: the message names the variable and the fix. Ask the assistant to correct the value, not to turn the check off.
+
+## Project Checks and CI
+
+`npm run check` runs four checks in parallel and prints one report:
+
+| Check | What it runs | If it fails |
+|---|---|---|
+| `tsc` | The type-check | Fails the run |
+| `env` | The environment validation, plus a test that `.env.example` lists every variable of the schema | Fails the run |
+| `doctor` | `expo-doctor` (needs internet access) | Fails the run |
+| `lint` | eslint with `eslint-config-expo` | Reported, does not fail the run |
+
+Lint is reported but never blocks, so it cannot stop a pipeline. Every check always runs: one failing never hides the others.
+
+```bash
+npm run check
+npm run check -- --skip doctor     # offline
+npm run check -- --only tsc,env    # just these
+npm run check -- --json            # also write check-report.json
+npm run check -- --strict          # lint becomes blocking too
+```
+
+The exit code is 0 when no blocking check failed, 1 when one found problems, and 2 for bad usage or when a blocking check could not run (for example `expo-doctor` without internet). In an interactive terminal you see a progress bar per check; the percentages are estimates from the previous run, because the tools report no progress. A check that hangs is stopped after 180 seconds and shown with its last output (`CHECK_TIMEOUT_SECONDS` changes the limit). `--json` writes the full report, with every issue, to `check-report.json` (git-ignored).
+
+**CI.** `.github/workflows/ci.yml` runs `npm run check` on every push to `main` and every pull request. It annotates the files with their problems (errors for blocking checks, warnings for lint), writes a summary on the run page and uploads `check-report.json` as an artifact. It installs with `npm ci` when a `package-lock.json` is committed, so commit the lockfile.
+
+`expo-doctor` compares your dependencies with the versions Expo currently expects for your SDK, so it starts failing when Expo publishes patch updates. `npx expo install --check` lists them and `npx expo install --fix` applies them.
 
 ## Project Structure
 
@@ -134,7 +209,13 @@ lib/
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
 openapi/openapi.yaml       Demo contract served by the mock
-scripts/                   gen-api.mjs, strip-example.mjs
+scripts/
+  cli.mjs                  The one entry point (npm run cli)
+  commands/                check/, env/ (the env rules), gen-api.mjs, strip-example.mjs
+  lib/                     Helpers shared by the commands
+metro.config.js            Validates the environment before anything is bundled
+eslint.config.js           Lint rules (the Expo flat config)
+.github/workflows/ci.yml   Runs npm run check on pushes to main and pull requests
 ```
 
 ## The UI Kit
@@ -158,11 +239,17 @@ Props, signatures and live examples for every component are on the Home tab, and
 
 | Command | What it does |
 |---|---|
-| `npx expo start` | Start the app (`-c` clears the cache) |
+| `npx expo start` | Start the app (`-c` clears the cache). The environment is checked first |
 | `npm run mock` | Serve the demo API on port 4010 |
 | `npm run gen:api` | Regenerate `api/schema.d.ts` from the spec |
+| `npm run check` | Type-check, environment, lint and `expo-doctor` in one report (see above) |
+| `npm run check:env` | Validate the `EXPO_PUBLIC_*` variables |
+| `npm run env:off`, `env:on`, `env:status` | Turn the environment validation off or on, or show its state |
 | `npm run strip-example` | Remove the example app (see above) |
-| `npx tsc --noEmit` | Type-check the project |
+| `npm run cli` | List the script commands |
+| `npx tsc --noEmit` | The type-check alone |
+
+Everything in `scripts/` is plain Node (`.mjs`, no dependencies) behind one entry point. `npm run cli` lists the commands and `npm run cli -- help check` shows the options of one. Each command is a small module in `scripts/commands/`, and a new check or command is one file plus one line, described in [ARCHITECTURE.md](./ARCHITECTURE.md#scripts-and-tooling).
 
 ## Core Dependencies
 
@@ -189,4 +276,5 @@ Props, signatures and live examples for every component are on the Home tab, and
 ## Notes
 
 - `npm run gen:api` and `npm run mock` fetch tooling with `npx` on first use, so they need internet access.
+- `npm run check` runs `expo-doctor`, which needs internet access. Use `npm run check -- --skip doctor` offline.
 - The mock is stateless and serves one page of items, so create, delete and "load more" are visible in the Prism terminal but not in the list.

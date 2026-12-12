@@ -51,7 +51,7 @@ The single `openapi-fetch` instance. Its middleware:
 - ends the session when an *authenticated* request returns 401 (a wrong-password login does not count, because it carries no token)
 - logs network failures and lets them propagate
 
-The base URL is chosen by `EXPO_PUBLIC_IS_TESTING`: `true` uses `EXPO_PUBLIC_API_DEV_URL`, `false` uses `EXPO_PUBLIC_API_BASE_URL`. The app fails fast at start if the chosen URL is missing.
+The base URL is chosen by `EXPO_PUBLIC_IS_TESTING`: `true` uses `EXPO_PUBLIC_API_DEV_URL`, `false` uses `EXPO_PUBLIC_API_BASE_URL`. The values are validated before the app is bundled (see [Environment validation](#environment-validation)), and `client.ts` still throws at start if the chosen URL is missing.
 
 ### `query.ts`
 
@@ -457,14 +457,79 @@ The Home tab documents the template and the UI kit; the Data tab explains networ
 
 ### Removing the example
 
-`npm run strip-example` deletes the example folders and every resource nothing imports afterwards, leaves a Hello world Home screen and a Hello dashboard group (`app/(dashboard)/user`), removes the Data tab and updates the guard constants and links. It prints the full plan and asks first, refuses to run unless the git working tree is clean, and type-checks before and after. See `scripts/strip-example.mjs`.
+`npm run strip-example` deletes the example folders and every resource nothing imports afterwards, leaves a Hello world Home screen and a Hello dashboard group (`app/(dashboard)/user`), removes the Data tab and updates the guard constants and links. It prints the full plan and asks first, refuses to run unless the git working tree is clean, and type-checks before and after. See `scripts/commands/strip-example.mjs`.
+
+## Scripts and Tooling
+
+Everything under `scripts/` is plain Node (`.mjs`, built-ins only, no build step), so it can be opened and changed like the rest of the project.
+
+### Layout
+
+```
+scripts/
+  cli.mjs                    the one entry point: command list, help, dispatch
+  commands/
+    check/                   npm run check
+      index.mjs              arguments, running the checks, the exit code
+      checks/                one file per check, listed in checks/index.mjs
+      exec.mjs               runs a command with a timeout and kills its whole process tree
+      progress.mjs           the progress bars (estimates, interactive terminals only)
+      report.mjs             the report printed at the end, and the JSON report
+      github.mjs             annotations and the run summary in GitHub Actions
+      labels.mjs, result.mjs how a result is labelled, and what a check returns
+    env/                     environment validation
+      schema.mjs             the variables and their rules (the file to edit)
+      validate.mjs           loads the environment like Expo does, validates it, the on/off setting
+      index.mjs              the `env` command
+    gen-api.mjs              regenerates api/schema.d.ts from the OpenAPI spec (OPENAPI_URL)
+    strip-example.mjs        removes the example app
+    release.mjs              maintainers only (export-ignore, so not in the published template)
+  lib/                       ui (colours), args, paths, shell (git), text
+metro.config.js              runs the environment validation before bundling
+eslint.config.js             the Expo flat config
+.github/workflows/ci.yml     runs npm run check
+```
+
+### The CLI
+
+`npm run cli` lists the commands, and the `package.json` scripts that call it. `npm run cli -- help <command>` (or `<command> --help`) prints the options of one command, and a mistyped command gets a suggestion. A command is a module that default-exports `async main(argv)`, returning the exit code, and exports its `help` text. To add one, create the file in `scripts/commands/` and list it in `COMMANDS` in `cli.mjs`; a command whose file is missing (like `release` in the published template) is hidden. Arguments are parsed with Node's built-in `util.parseArgs` through `lib/args.mjs`, and a usage error exits with 2.
+
+### Project checks (`npm run check`)
+
+The runner starts every check at once and prints one report when they have all finished. A check is a file in `scripts/commands/check/checks/` that default-exports `{ id, name, command, blocking, expectedMs, run }`; `run(options)` returns `passed()`, `failed()` or `couldNotRun()` from `result.mjs`, each with a summary, optional counts and a list of issues (`file`, `line`, `severity`, `code`, `message`, optional `details`). List the file in `checks/index.mjs` and the order there is the order of the report.
+
+- **Blocking** checks (`tsc`, `env`, `doctor`) fail the run when they fail. `lint` is reported but does not change the exit code, unless `--strict` makes it blocking (`strictBlocks`). Exit codes: 0 no blocking check failed, 1 one found problems, 2 bad usage or a blocking check could not run (for example `expo-doctor` offline).
+- **Never stuck.** Commands run with stdin closed and a time limit (180 seconds, `CHECK_TIMEOUT_SECONDS`). On timeout the whole process tree is killed and the check is reported as stuck with its last output.
+- **Progress.** In an interactive terminal each check gets a bar. The tools report no progress, so it is time elapsed against the previous run (kept in `node_modules/.cache`), capped at 99% until the check finishes. CI logs and pipes get plain output.
+- **Reports.** The terminal report lists top files, top rules and the first ten issues per check. `--json` writes every issue to a versioned JSON file (the shape is documented at the top of `report.mjs`). In GitHub Actions it also writes annotations (errors for blocking checks, warnings for lint, ten per check) and a summary table. A check that was turned off shows as `OFF` and a warning, never as a pass.
+- **`expo-doctor`** needs internet. When the Expo API cannot be reached, the check is reported as "could not run" instead of blaming the project.
+
+### Environment validation
+
+`scripts/commands/env/schema.mjs` lists the `EXPO_PUBLIC_*` variables the app reads and one rule set per variable; `validate.mjs` loads the environment and applies them. The loading follows Expo CLI: shell variables, then `.env.<mode>.local`, `.env.local` (not in test mode), `.env.<mode>` and `.env`, with `$VAR` expansion, and `EXPO_NO_DOTENV` switches the files off. The mode is `NODE_ENV`, or `development`. Rules that depend on the testing flag only look at the URL in use, and a broken flag is reported on its own instead of causing a second error about the other URL.
+
+Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=true`, a localhost URL and an empty environment are errors, because they would ship the development setup.
+
+**Where it runs.** EXPO_PUBLIC values are inlined while Metro bundles, so `metro.config.js` is the one place every path goes through. It runs `scripts/cli.mjs env` first, for these Expo commands only: `start`, `export`, `export:embed`, `run:android` and `run:ios`. That covers the dev server, development runs, `expo export` (what `eas update` runs), native release builds and EAS builds, which bundle the JavaScript early and fail in that step. Tools that merely load the Metro config, such as `expo-doctor`, are deliberately left alone, since a failing check would kill them. A flag in the environment stops child processes from repeating it, so it runs once per command. With `eas update`, the values checked are the ones the export receives: the EAS environment passed with `--environment` on recent SDKs.
+
+**On and off.** `npm run env:off` writes `{ "enabled": false }` to `scripts/env.config.json` and `npm run env:on` deletes it (no file means on). The file is part of the repository, so the setting reaches CI and EAS builds, and an unreadable file never switches the validation off. `SKIP_ENV_CHECK=1` skips one run. `npm run check` reports a turned-off validation as `OFF`.
+
+**Adding a variable.** Add an entry to `VARS` in `schema.mjs`, read it in code as a literal `process.env.EXPO_PUBLIC_NAME` (Metro does not inline `process.env[name]`), and add a line to `.env.example`: the `env` check fails when the schema and the example disagree. Release packaging refuses a committed `scripts/env.config.json`, so the published template always starts with the validation on.
+
+### CI
+
+`.github/workflows/ci.yml` runs `npm run check -- --json check-report.json` on pushes to `main` and on pull requests, with Node 22, and uploads the report as an artifact whether or not it passed. It installs with `npm ci` when a lockfile exists and `npm install` otherwise, so commit `package-lock.json`. `expo-doctor` is blocking and compares dependencies with the versions Expo currently expects for the SDK, so a new Expo patch release makes it fail until `npx expo install --fix` is applied.
+
+### Releasing (maintainers)
+
+`npm run cli -- release 58.0.0` builds the package from the committed files (`git archive`, never the working tree), adapts the copy, runs `npm pack`, checks the file list against a required and a forbidden list, and scaffolds a test app with `create-expo-app`. `--publish` then publishes and tags, `--latest` also moves the `latest` tag, and `--ref <ref>` releases an older commit. The command is excluded from the published template by `.gitattributes`.
 
 ## Conventions
 
 - Files: components and hooks camelCase, screens PascalCase, resources `Name.r.ts`.
 - Imports use the `@/` alias.
 - Commits are conventional (`feat:`, `fix:`, `docs:`, `chore:`).
-- Run `npx tsc --noEmit` before committing.
+- Run `npm run check` before committing: the type-check, the environment check and `expo-doctor` must pass (lint is reported).
 
 ## Quick Reference
 
@@ -484,3 +549,8 @@ The Home tab documents the template and the UI kit; the Data tab explains networ
 | Rebrand | `theme/tokens.ts` |
 | Show a message | `toast.success(...)` from anywhere |
 | Remove the example app | `npm run strip-example` |
+| Check the whole project | `npm run check` (`-- --skip doctor` offline) |
+| Add an environment variable | An entry in `scripts/commands/env/schema.mjs`, a literal read in code, a line in `.env.example` |
+| Turn the environment validation off | `npm run env:off` (back on with `npm run env:on`) |
+| Add a check to `npm run check` | A file in `scripts/commands/check/checks/`, listed in `checks/index.mjs` |
+| Add a script command | A module in `scripts/commands/`, listed in `COMMANDS` in `scripts/cli.mjs` |

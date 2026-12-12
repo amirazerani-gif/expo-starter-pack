@@ -8,10 +8,12 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 
 ## Commands
 
-- `npx expo start` (add `-c` to clear the cache; env values are baked in at build time)
+- `npx expo start` (add `-c` to clear the cache; env values are baked in at build time). It validates the environment first: see "Environment variables"
 - `npm run mock` serves the demo API on port 4010
 - `npm run gen:api` regenerates `api/schema.d.ts` from the spec (`OPENAPI_URL` or `openapi/openapi.yaml`)
-- `npx tsc --noEmit` must be clean before you finish a task
+- `npm run check` runs the type-check, the env check, lint and expo-doctor in one report. It must have no blocking failure before you finish a task (lint is reported, not blocking). `npx tsc --noEmit` is the type-check alone
+- `npm run check -- --skip doctor` when offline (expo-doctor needs internet); `--json` writes `check-report.json`
+- `npm run cli` lists the script commands; `npm run cli -- help <command>` shows a command's options
 - `npm run strip-example` removes the example app (see "dev folders")
 
 ## Layout
@@ -64,13 +66,29 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Auth status is `loading | authed | guest`; the root layout holds the splash until it is not `loading`. A 401 on a request that carried a token clears the session; when the status becomes `guest`, `lib/queryClient.ts` cancels queries and clears the cache.
 - Roles are server state: read them from `useMe()`, never from the auth store.
 
+## Environment variables
+
+- The template validates `EXPO_PUBLIC_*` before bundling. `metro.config.js` runs the check for `expo start`, `expo run:*`, `expo export` (what `eas update` runs), release builds and EAS builds. The rules are in `scripts/commands/env/schema.mjs`.
+- A failure prints `Environment check` with the variable and the fix, and the command stops (an EAS build fails in its "Bundle JavaScript" step). That is the validation working: fix the value. Do not bypass it (`SKIP_ENV_CHECK=1`, `npm run env:off`) or loosen the schema to silence it unless the user asks.
+- Production bundles (export, `eas update`, release and EAS builds) are stricter: `EXPO_PUBLIC_IS_TESTING=true`, a localhost URL or no variables at all are errors. The values come from the EAS environment being built or published, not from the local `.env`.
+- To add a variable: add an entry to `VARS` in `scripts/commands/env/schema.mjs`, read it in code as the literal `process.env.EXPO_PUBLIC_NAME` (Metro only inlines literal reads; `process.env[name]` does not work), and add a line to `.env.example`. `npm run check` fails when the schema and the example disagree.
+- Never commit `scripts/env.config.json` with the validation turned off.
+
+## Scripts
+
+- `scripts/cli.mjs` is the one entry point. A command is a module in `scripts/commands/` that default-exports `async main(argv)` returning the exit code and exports its `help` text; register it in `COMMANDS` in `cli.mjs`.
+- A check for `npm run check` is one file in `scripts/commands/check/checks/` that default-exports `{ id, name, command, blocking, expectedMs, run }`, listed in `checks/index.mjs`. `run` returns `passed()`, `failed()` or `couldNotRun()` from `result.mjs`.
+- Shared helpers (colours, argument parsing, paths, git) are in `scripts/lib/`. Parse arguments with `parse()` from `lib/args.mjs`.
+- Scripts are plain `.mjs` on Node built-ins: no dependencies and no build step. Keep them that way.
+- `scripts/commands/release.mjs` is for maintainers and is not part of the published template.
+
 ## The `dev` folders
 
 Everything example-only lives in folders named `dev`: `screens/dev`, `components/dev`, `lib/constants/dev`, `app/(dashboard)/dev`. `hooks/resources/dev` and `stores/dev` are the mock-backend implementations that real projects replace with `prod`. `npm run strip-example` removes the example (it refuses to run on a dirty git tree). Do not put anything the real app needs inside the example `dev` folders.
 
 ## Before you finish
 
-- `npx tsc --noEmit` is clean.
+- `npm run check` has no blocking failure (at minimum `npx tsc --noEmit` is clean).
 - No new hard-coded colors, fonts or sizes; no hand-written API types or cache keys.
-- Docs (README, ARCHITECTURE.md, `lib/constants/dev/*` text) updated if a convention, path or API changed.
+- Docs (README, ARCHITECTURE.md, `lib/constants/dev/*` text) updated if a convention, path, script or environment variable changed.
 - Do not edit `api/schema.d.ts`, `.env` or lock files by hand, and do not run `npm audit fix --force`.
