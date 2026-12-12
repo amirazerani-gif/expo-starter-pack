@@ -7,7 +7,7 @@ const path = require("node:path");
 // commands that bake them into the app run it: expo start, expo run:*, expo
 // export (what `eas update` runs) and expo export:embed (release builds).
 // Other tools that merely load this file (expo-doctor, ...) are left alone.
-// Turn it off with: node scripts/check-env.mjs --off
+// Turn it off with: npm run env:off
 const BUNDLING_COMMANDS = [
   "start",
   "export",
@@ -25,7 +25,7 @@ if (
   process.env.EXPO_ENV_CHECKED = "1";
   const result = spawnSync(
     process.execPath,
-    [path.join(__dirname, "scripts", "check-env.mjs")],
+    [path.join(__dirname, "scripts", "cli.mjs"), "env"],
     { stdio: "inherit", cwd: __dirname },
   );
   if (result.status !== 0) process.exit(result.status ?? 1);

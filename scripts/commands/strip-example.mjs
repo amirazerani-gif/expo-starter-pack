@@ -1,16 +1,11 @@
-#!/usr/bin/env node
 /**
- * scripts/strip-example.mjs
- * Reduces the template to a minimal app: removes the example guide and the
- * demo dashboard, keeps the UI kit, navigation shell, auth and data layer.
+ * scripts/commands/strip-example.mjs
+ * The `strip-example` command. Reduces the template to a minimal app: removes
+ * the example guide and the demo dashboard, keeps the UI kit, navigation
+ * shell, auth and data layer.
  *
- *   npm run strip-example             preview, ask, strip, type-check
+ *   npm run strip-example                preview, ask, strip, type-check
  *   npm run strip-example -- --dry-run   preview only, changes nothing
- *
- * Flags:
- *   --dry-run      show the plan and stop
- *   --yes          skip the confirmation prompt
- *   --skip-tsc     skip the type-checks (before and after)
  *
  * It never runs on a dirty working tree or outside a git repository: commit
  * or stash first, so everything it does can be undone.
@@ -30,6 +25,26 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
+import { parse } from "../lib/args.mjs";
+import { abs, toPosix } from "../lib/paths.mjs";
+import { git } from "../lib/shell.mjs";
+import { createFail, say } from "../lib/ui.mjs";
+
+const fail = createFail("strip");
+const USAGE = "npm run strip-example -- [options]";
+
+export const help = `Usage: ${USAGE}
+
+Reduces the template to a minimal app: removes the example guide and the demo
+dashboard, and keeps the UI kit, navigation shell, auth and data layer.
+
+Options:
+  --dry-run     show the plan and stop; nothing is changed
+  --yes         skip the confirmation prompt
+  --skip-tsc    skip the type-checks (before and after)
+
+It never runs on a dirty working tree or outside a git repository, so
+everything it does can be undone: git restore . && git clean -fd`;
 
 // ─── Configuration ──────────────────────────────────────────────
 const OLD_GROUP = "dev";
@@ -48,7 +63,7 @@ const NEW_GROUP_LAYOUT = `app/(dashboard)/${NEW_GROUP}/_layout.tsx`;
 const REMOVED_TAB_NAMES = ["data"];
 const REMOVED_GROUP_SCREENS = ["items", "profile"];
 const RESOURCES_DIR = "hooks/resources/";
-const SCRIPT_PATH = "scripts/strip-example.mjs";
+const SCRIPT_PATH = "scripts/commands/strip-example.mjs";
 
 const SKIP_DIRS = new Set([
   "node_modules",
@@ -158,26 +173,6 @@ export default function UserLayout() {
 `;
 
 // ─── Small helpers ──────────────────────────────────────────────
-const toPosix = (p) => p.split(path.sep).join("/");
-const abs = (p) => path.join(process.cwd(), ...p.split("/"));
-const say = (s = "") => console.log(s);
-const fail = (s) => {
-  console.error(`\n[strip] ${s}\n`);
-  process.exit(1);
-};
-
-function git(cmd) {
-  try {
-    return execSync(`git ${cmd}`, {
-      cwd: process.cwd(),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return null;
-  }
-}
-
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(abs(dir), { withFileTypes: true })) {
     if (SKIP_DIRS.has(entry.name)) continue;
@@ -480,161 +475,157 @@ function tscInsight(result, label) {
 }
 
 // ─── Main ───────────────────────────────────────────────────────
-const KNOWN = ["--dry-run", "--yes", "--skip-tsc", "--help"];
-const argv = process.argv.slice(2);
-const unknown = argv.filter((a) => !KNOWN.includes(a));
-if (unknown.length)
-  fail(`Unknown option: ${unknown.join(" ")}. Options: ${KNOWN.join(" ")}`);
-const flag = (name) => argv.includes(name);
-if (flag("--help")) {
-  say(
-    fs
-      .readFileSync(new URL(import.meta.url), "utf8")
-      .split("*/")[0]
-      .replace(/^\/\*\*|^ \* ?/gm, ""),
-  );
-  process.exit(0);
-}
-
-// Preflight: right place, something to strip.
-if (!fs.existsSync(abs("package.json")) || !fs.existsSync(abs(DASH_LAYOUT))) {
-  fail(
-    "Run this from the project root (the folder with package.json and app/).",
-  );
-}
-if (!DEV_DIRS.some((d) => fs.existsSync(abs(d)))) {
-  fail("Nothing to strip: the example folders are already gone.");
-}
-
-// Preflight: git.
-const inRepo = git("rev-parse --is-inside-work-tree") === "true";
-if (!inRepo) {
-  fail(
-    "This is not a git repository, so there would be no way back. Run git init, commit, then try again.",
-  );
-}
-const dirty = git("status --porcelain");
-if (dirty) {
-  fail(
-    `The working tree has uncommitted changes:\n${dirty.split("\n").slice(0, 10).join("\n")}\n\nCommit or stash them first, so the strip can be undone cleanly.`,
-  );
-}
-say(
-  `Git: branch ${git("rev-parse --abbrev-ref HEAD") ?? "?"}, working tree clean.`,
-);
-
-// Plan.
-const plan = buildPlan(listTree());
-const devFiles = plan.deleted;
-say("\nStrip plan");
-say("==========");
-say(`\nDelete (${devFiles.size} files):`);
-for (const p of [...devFiles].sort()) say(`  - ${p}`);
-say(`\nCreate (${plan.created.size}):`);
-for (const p of [...plan.created.keys()].sort()) {
-  const from = plan.moved.find(([, to]) => to === p);
-  say(`  + ${p}${from ? `   (from ${from[0]})` : ""}`);
-}
-say(`\nModify (${plan.modified.size}):`);
-for (const p of [...plan.modified.keys()].sort()) say(`  ~ ${p}`);
-say("\nKept resources (still imported):");
-for (const [p, by] of plan.keptResources)
-  say(`  = ${p}   <- ${by.join(", ") || "?"}`);
-if (plan.unusedResources.length) {
-  say("Removed as unused:");
-  for (const p of plan.unusedResources) say(`  - ${p}`);
-}
-if (plan.warnings.length) {
-  say("\nWarnings:");
-  for (const w of plan.warnings) say(`  ! ${w}`);
-}
-
-if (flag("--dry-run")) {
-  say("\nDry run: nothing was changed.");
-  process.exit(0);
-}
-
-// Confirm.
-if (!flag("--yes")) {
-  if (!process.stdin.isTTY)
-    fail("No terminal to ask for confirmation. Pass --yes to proceed.");
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
+export default async function main(argv) {
+  const { values } = parse(argv, {
+    options: {
+      "dry-run": { type: "boolean" },
+      yes: { type: "boolean" },
+      "skip-tsc": { type: "boolean" },
+    },
+    usage: USAGE,
+    fail,
   });
-  const answer = (
-    await rl.question(`\nApply this plan? Type "yes" to continue: `)
-  )
-    .trim()
-    .toLowerCase();
-  rl.close();
-  if (answer !== "yes") fail("Cancelled. Nothing was changed.");
-}
 
-// Baseline type-check.
-let baseline = null;
-if (!flag("--skip-tsc")) {
-  say("\nType-checking before the change...");
-  baseline = runTsc();
-  tscInsight(baseline, "before");
-}
-
-// Apply.
-say("\nApplying...");
-for (const d of DEV_DIRS) fs.rmSync(abs(d), { recursive: true, force: true });
-for (const p of plan.deleted) fs.rmSync(abs(p), { force: true });
-for (const p of [...plan.deleted, ...DEV_DIRS]) {
-  let dir = path.posix.dirname(p);
-  while (dir && dir !== ".") {
-    const full = abs(dir);
-    if (fs.existsSync(full) && fs.readdirSync(full).length === 0)
-      fs.rmdirSync(full);
-    else break;
-    dir = path.posix.dirname(dir);
-  }
-}
-for (const [p, content] of [...plan.created, ...plan.modified]) {
-  fs.mkdirSync(path.dirname(abs(p)), { recursive: true });
-  fs.writeFileSync(abs(p), content);
-}
-const staleRoutes = abs(".expo/types/router.d.ts");
-if (fs.existsSync(staleRoutes)) {
-  fs.rmSync(staleRoutes);
-  say(
-    "Removed the generated .expo/types/router.d.ts (it is rebuilt on the next npx expo start).",
-  );
-}
-
-// Type-check after.
-let after = null;
-if (!flag("--skip-tsc")) {
-  say("\nType-checking after the change...");
-  after = runTsc();
-  tscInsight(after, "after");
-  if (baseline && !baseline.ok && !after.ok)
-    say(
-      `  (${baseline.errors.length} error(s) were already there before the strip.)`,
+  // Preflight: right place, something to strip.
+  if (!fs.existsSync(abs("package.json")) || !fs.existsSync(abs(DASH_LAYOUT))) {
+    fail(
+      "Run this from the project root (the folder with package.json and app/).",
     );
-}
+  }
+  if (!DEV_DIRS.some((d) => fs.existsSync(abs(d)))) {
+    fail("Nothing to strip: the example folders are already gone.");
+  }
 
-// Leftover mentions in docs and comments.
-const stale =
-  /screens\/dev|components\/dev|lib\/constants\/dev|\(dashboard\)\/dev|app\/\(dashboard\)\/dev/;
-const mentions = [...listTree()]
-  .filter(
-    ([p, c]) => typeof c === "string" && p !== SCRIPT_PATH && stale.test(c),
-  )
-  .map(([p]) => p);
-if (mentions.length) {
-  say("\nStill mention the removed example folders (update by hand):");
-  for (const p of mentions) say(`  ${p}`);
-}
+  // Preflight: git.
+  const inRepo = git("rev-parse --is-inside-work-tree") === "true";
+  if (!inRepo) {
+    fail(
+      "This is not a git repository, so there would be no way back. Run git init, commit, then try again.",
+    );
+  }
+  const dirty = git("status --porcelain");
+  if (dirty) {
+    fail(
+      `The working tree has uncommitted changes:\n${dirty.split("\n").slice(0, 10).join("\n")}\n\nCommit or stash them first, so the strip can be undone cleanly.`,
+    );
+  }
+  say(
+    `Git: branch ${git("rev-parse --abbrev-ref HEAD") ?? "?"}, working tree clean.`,
+  );
 
-say("\nDone. Next:");
-say(
-  "  1. npx expo start -c   (rebuilds the typed routes and clears the cache)",
-);
-say("  2. Review with git status and git diff, then commit.");
-say("  3. Update the docs that still describe the example.");
-say("  Undo everything: git restore . && git clean -fd");
-process.exit(after && !after.ok ? 2 : 0);
+  // Plan.
+  const plan = buildPlan(listTree());
+  const devFiles = plan.deleted;
+  say("\nStrip plan");
+  say("==========");
+  say(`\nDelete (${devFiles.size} files):`);
+  for (const p of [...devFiles].sort()) say(`  - ${p}`);
+  say(`\nCreate (${plan.created.size}):`);
+  for (const p of [...plan.created.keys()].sort()) {
+    const from = plan.moved.find(([, to]) => to === p);
+    say(`  + ${p}${from ? `   (from ${from[0]})` : ""}`);
+  }
+  say(`\nModify (${plan.modified.size}):`);
+  for (const p of [...plan.modified.keys()].sort()) say(`  ~ ${p}`);
+  say("\nKept resources (still imported):");
+  for (const [p, by] of plan.keptResources)
+    say(`  = ${p}   <- ${by.join(", ") || "?"}`);
+  if (plan.unusedResources.length) {
+    say("Removed as unused:");
+    for (const p of plan.unusedResources) say(`  - ${p}`);
+  }
+  if (plan.warnings.length) {
+    say("\nWarnings:");
+    for (const w of plan.warnings) say(`  ! ${w}`);
+  }
+
+  if (values["dry-run"]) {
+    say("\nDry run: nothing was changed.");
+    return 0;
+  }
+
+  // Confirm.
+  if (!values.yes) {
+    if (!process.stdin.isTTY)
+      fail("No terminal to ask for confirmation. Pass --yes to proceed.");
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    const answer = (
+      await rl.question(`\nApply this plan? Type "yes" to continue: `)
+    )
+      .trim()
+      .toLowerCase();
+    rl.close();
+    if (answer !== "yes") fail("Cancelled. Nothing was changed.");
+  }
+
+  // Baseline type-check.
+  let baseline = null;
+  if (!values["skip-tsc"]) {
+    say("\nType-checking before the change...");
+    baseline = runTsc();
+    tscInsight(baseline, "before");
+  }
+
+  // Apply.
+  say("\nApplying...");
+  for (const d of DEV_DIRS) fs.rmSync(abs(d), { recursive: true, force: true });
+  for (const p of plan.deleted) fs.rmSync(abs(p), { force: true });
+  for (const p of [...plan.deleted, ...DEV_DIRS]) {
+    let dir = path.posix.dirname(p);
+    while (dir && dir !== ".") {
+      const full = abs(dir);
+      if (fs.existsSync(full) && fs.readdirSync(full).length === 0)
+        fs.rmdirSync(full);
+      else break;
+      dir = path.posix.dirname(dir);
+    }
+  }
+  for (const [p, content] of [...plan.created, ...plan.modified]) {
+    fs.mkdirSync(path.dirname(abs(p)), { recursive: true });
+    fs.writeFileSync(abs(p), content);
+  }
+  const staleRoutes = abs(".expo/types/router.d.ts");
+  if (fs.existsSync(staleRoutes)) {
+    fs.rmSync(staleRoutes);
+    say(
+      "Removed the generated .expo/types/router.d.ts (it is rebuilt on the next npx expo start).",
+    );
+  }
+
+  // Type-check after.
+  let after = null;
+  if (!values["skip-tsc"]) {
+    say("\nType-checking after the change...");
+    after = runTsc();
+    tscInsight(after, "after");
+    if (baseline && !baseline.ok && !after.ok)
+      say(
+        `  (${baseline.errors.length} error(s) were already there before the strip.)`,
+      );
+  }
+
+  // Leftover mentions in docs and comments.
+  const stale =
+    /screens\/dev|components\/dev|lib\/constants\/dev|\(dashboard\)\/dev|app\/\(dashboard\)\/dev/;
+  const mentions = [...listTree()]
+    .filter(
+      ([p, c]) => typeof c === "string" && p !== SCRIPT_PATH && stale.test(c),
+    )
+    .map(([p]) => p);
+  if (mentions.length) {
+    say("\nStill mention the removed example folders (update by hand):");
+    for (const p of mentions) say(`  ${p}`);
+  }
+
+  say("\nDone. Next:");
+  say(
+    "  1. npx expo start -c   (rebuilds the typed routes and clears the cache)",
+  );
+  say("  2. Review with git status and git diff, then commit.");
+  say("  3. Update the docs that still describe the example.");
+  say("  Undo everything: git restore . && git clean -fd");
+  return after && !after.ok ? 2 : 0;
+}

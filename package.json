@@ -49,15 +49,16 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "gen:api": "node --env-file=.env scripts/gen-api.mjs",
+    "gen:api": "node scripts/cli.mjs gen-api",
     "mock": "npx -y @stoplight/prism-cli mock -h 0.0.0.0 -p 4010 openapi/openapi.yaml",
-    "strip-example": "node scripts/strip-example.mjs",
+    "strip-example": "node scripts/cli.mjs strip-example",
     "lint": "eslint .",
-    "check": "node scripts/check.mjs",
-    "check:env": "node scripts/check-env.mjs",
-    "env:on": "node scripts/check-env.mjs --on",
-    "env:off": "node scripts/check-env.mjs --off",
-    "env:status": "node scripts/check-env.mjs --status"
+    "check": "node scripts/cli.mjs check",
+    "check:env": "node scripts/cli.mjs env",
+    "env:on": "node scripts/cli.mjs env on",
+    "env:off": "node scripts/cli.mjs env off",
+    "env:status": "node scripts/cli.mjs env status",
+    "cli": "node scripts/cli.mjs"
   },
   "private": true
 }
