@@ -329,7 +329,13 @@ export const DATA_GROUPS: DataGroup[] = [
         id: "retries",
         title: "Retries and offline",
         summary: "Short drops are absorbed",
-        text: "Queries retry 5xx and network failures twice, never 4xx, so a brief outage resolves before any toast. The root layout watches connectivity and redirects to /no-internet when the device is offline. The retry rules live in lib/queryClient.ts.",
+        text: "Queries retry 5xx and network failures twice, never 4xx, so a brief outage resolves before any toast. While the device is offline, requests pause instead of failing, screens keep their data and a warning strip above the header says so. Everything resumes on reconnect. The retry rules live in lib/queryClient.ts.",
+        points: [
+          "No error and no redirect offline: the app stays usable and the banner (components/navigation/offlineBanner.tsx) is mounted once in the root layout.",
+          "A paused query has isLoading false and isPaused true. A screen with no data checks isPaused to say why it is empty.",
+          "Mutations wait for the connection too and run on reconnect.",
+          "useIsOffline() (hooks/core/useIsOffline.ts) is true while offline.",
+        ],
         file: "lib/queryClient.ts, app/_layout.tsx",
       },
       {

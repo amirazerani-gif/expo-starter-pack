@@ -290,7 +290,16 @@ const general = inline && !fields.name && !fields.email ? inline.message : null;
 
 ### Retries and connectivity
 
-Queries retry twice on 5xx and network failures and never on 4xx (`lib/queryClient.ts`); mutations never retry, so a form cannot be silently submitted twice. Requests pause while offline and resume on reconnect, and the root layout redirects to `/no-internet` while the device is offline and back to the previous route afterwards.
+Queries retry twice on 5xx and network failures and never on 4xx (`lib/queryClient.ts`); mutations never retry, so a form cannot be silently submitted twice. Requests pause while offline and resume on reconnect. The app does not redirect or block: it stays usable, and the [offline banner](#the-navigation-shell-componentsnavigation) tells the user the data may be out of date.
+
+### Offline mode
+
+Offline is one signal, TanStack Query's `onlineManager`, fed by NetInfo in `lib/queryClient.ts` (a connection with no reachable internet counts as offline; the reachability check is configured in `lib/queryClient.ts`). Everything reads it:
+
+- **Queries** pause (`fetchStatus: "paused"`) with no error and no toast, and resume on reconnect. A query with no data yet has `isLoading: false` and `isPaused: true`, so a screen that wants to explain an empty list checks `isPaused`.
+- **Mutations** use the same rule: they wait and run when the connection returns.
+- **The saved cache** keeps screens filled after a restart, so an offline launch still shows the last data (see Persisted cache).
+- **The banner** (`components/navigation/offlineBanner.tsx`) is mounted once in `app/_layout.tsx`, above the root Stack, so it sits above every header in every route group. It reads `useIsOffline()` (`hooks/core/useIsOffline.ts`), covers the top safe-area inset itself, and `AppHeader` drops its own inset while it shows.
 
 ### Persisted cache
 
@@ -393,6 +402,7 @@ The template does no role branching, because a role is server state, not auth st
 - **Tab bar** (`tabbar.tsx`): a floating bar for `app/(tabs)`. Every screen registered in the tabs layout with a `tabBarIcon` option becomes a tab, in layout order, with the title and icon from its options, so adding a tab never means editing the bar. A Menu button opens a panel above the bar that lists the same screens and holds `DrawerContent`. Navigation goes through `navigateToTab(route.key)`: it takes the route **key**, not the name.
 - **Reserve space under it.** The bar floats over screens. Scrollable content under it uses bottom padding of `insets.bottom + TAB_BAR_CLEARANCE`.
 - **Header** (`header.tsx`): back button (when there is history), the title, and an account entry: an avatar that opens the dashboard when signed in, a "Sign in" button for guests. It applies the top safe-area inset itself, so screens beneath it must not add `insets.top`.
+- **Offline banner** (`offlineBanner.tsx`): a warning strip above the whole navigator while the device is offline. It is mounted once in the root layout, not per group, and it applies the top safe-area inset itself (the header drops its own while it shows).
 - **Drawer content** (`drawerContent.tsx`): the menu panel's body. A list of links plus an account section: avatar, name, "Open dashboard" and "Sign out" when signed in, "Sign in" for guests. Panel height is `DRAWER_HEIGHT` in `tabbar.tsx`; content that overflows scrolls.
 
 The header and drawer read the dev auth store and resource hooks; point them at your `prod` counterparts when you connect a real backend.
@@ -576,6 +586,7 @@ Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=tr
 | Name a request or response type | `JsonBody`, `ResData` or `ResItem` from `api/types.ts` |
 | Show a mutation error inline | `meta: { skipGlobalError: true }` and read `error.fieldErrors` |
 | Toast a failed query | `meta: { reportErrors: true }` |
+| Know if the device is offline | `useIsOffline()` from `@/hooks/core/useIsOffline`; a paused query has `isPaused` |
 | Keep a query out of the saved cache | `meta: { persist: false }` |
 | Clear the cache (memory and disk) | `await clearCache()` from `lib/queryClient.ts` |
 | Refresh data after a write | `invalidateQueries` with `$api.queryOptions(...).queryKey` |

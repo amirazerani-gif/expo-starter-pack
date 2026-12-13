@@ -38,6 +38,7 @@ export default function DashboardItemsScreen() {
   const {
     items,
     isLoading,
+    isPaused,
     isRefetching,
     refetch,
     hasNextPage,
@@ -78,6 +79,11 @@ export default function DashboardItemsScreen() {
         ListEmptyComponent={
           isLoading ? (
             <ActivityIndicator color={theme.primary} />
+          ) : isPaused ? (
+            // Offline with nothing cached: the request waits for the connection.
+            <Text size="sm" dim>
+              Offline. Items load when the connection returns.
+            </Text>
           ) : (
             <Text size="sm" dim>
               No items yet.

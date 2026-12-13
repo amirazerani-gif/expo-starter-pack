@@ -66,6 +66,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `app/(dashboard)/_layout.tsx` is the guard: guests go to login, signed-in users outside `VALID_DASHBOARD_GROUPS` go to `DEFAULT_GROUP`. A new group is a folder with its own `_layout.tsx` plus an entry in `VALID_DASHBOARD_GROUPS`.
 - Auth status is `loading | authed | guest`; the root layout holds the splash until it is not `loading`. A 401 on a request that carried a token clears the session; when the status becomes `guest`, `lib/queryClient.ts` cancels queries and clears the cache, in memory and on disk.
 - Roles are server state: read them from `useMe()`, never from the auth store.
+- Offline never blocks or redirects. Requests (queries and mutations) pause, and `<OfflineBanner />` in `app/_layout.tsx` shows a warning above every header. Read the state with `useIsOffline()`; a paused query has `isPaused` (its `isLoading` is false), so a screen with no data checks `isPaused` instead of treating it as empty. A header or screen that applies `insets.top` must drop it while `useIsOffline()` is true, as `AppHeader` does.
 
 ## Environment variables
 

@@ -10,13 +10,15 @@
  *   ) }} />
  *
  * It applies the top safe-area inset itself, so screens beneath it should not
- * add `insets.top`.
+ * add `insets.top`. While the offline banner is showing above it, the banner
+ * covers that inset and the header drops its own.
  *
  *   back   true or false to force the back button; omitted, it shows when the
  *          router has history to go back to.
  */
 import { Avatar } from "@/components/ui/avatar";
 import { Text } from "@/components/ui/text";
+import { useIsOffline } from "@/hooks/core/useIsOffline";
 import { useMe } from "@/hooks/resources/dev/User.r";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
@@ -35,6 +37,7 @@ type AppHeaderProps = {
 export function AppHeader({ title, back }: AppHeaderProps) {
   const { theme, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const offline = useIsOffline();
   const isAuthenticated = useAuthStore((s) => s.status === "authed");
   const { data: me } = useMe();
   const canGoBack = useCanGoBack();
@@ -43,7 +46,7 @@ export function AppHeader({ title, back }: AppHeaderProps) {
   return (
     <View
       style={{
-        paddingTop: insets.top,
+        paddingTop: offline ? 0 : insets.top,
         backgroundColor: theme.background,
         borderBottomWidth: 1,
         borderBottomColor: theme.border,

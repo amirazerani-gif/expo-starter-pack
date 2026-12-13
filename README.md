@@ -17,6 +17,7 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **Typed networking.** One `openapi-fetch` client plus `openapi-react-query`. Request and response types, and every cache key, are derived from your OpenAPI spec. Nothing is written by hand.
 - **Resource hooks.** One file per API resource in `hooks/resources/`. Screens call hooks and render.
 - **Caching built in.** TanStack Query handles caching, expiry, refetch on focus and reconnect, retries and pagination.
+- **Works offline.** While the device is offline the app stays usable: requests pause instead of failing, screens keep their saved data, and a warning strip above the header says so. See [Offline Mode](#offline-mode).
 - **Persisted cache.** The cache is saved to disk and restored at launch, so screens show their last data instantly after the app is closed and opened again. It is wiped on sign-out and can be cleared from code. See [Persisted Cache](#persisted-cache).
 - **Auth.** A small Zustand store owns the token (persisted in SecureStore). A route guard protects the `(dashboard)` group, and an expired token signs the user out automatically.
 - **Global error handling.** One `ApiError` type, one error store and toasts, with per-request flags for screens that show errors inline.
@@ -263,6 +264,42 @@ const info = await getCacheInfo(queryClient);
 
 Keep `gcTime` at `CACHE_MAX_AGE` or higher. `lib/queryClient.ts` sets it for you: with TanStack's 5 minute default, unused queries are garbage collected and dropped from the saved cache.
 
+## Offline Mode
+
+The app never blocks the user when the connection drops. While the device is offline:
+
+- a warning strip, "You are offline. New data is not available until you reconnect.", shows above the header of every screen, in every route group, and disappears when the connection returns
+- queries pause instead of failing, so there are no error toasts, and they resume by themselves on reconnect
+- screens keep showing the data they already have, including data restored from the [saved cache](#persisted-cache) after a restart
+- mutations (a form submit, a delete) wait too and run when the connection returns, so a form submitted offline stays pending until then
+
+"Offline" means no connection, or a connection with no internet: it is checked against the `reachabilityUrl` in `lib/queryClient.ts`, and it is the same state TanStack Query uses to pause requests, so what the user sees always matches what the app does.
+
+A screen with no data yet cannot show an error, because nothing failed. Its query is paused: `isLoading` is `false` and `isPaused` is `true`. Say why it is empty:
+
+```tsx
+const { items, isLoading, isPaused } = useItems();
+
+// ListEmptyComponent
+isLoading ? <ActivityIndicator /> : isPaused ? <Text>Offline. Items load when the connection returns.</Text> : <Text>No items yet.</Text>
+```
+
+To react to the state anywhere else, use the hook:
+
+```tsx
+import { useIsOffline } from "@/hooks/core/useIsOffline";
+
+const offline = useIsOffline(); // true while offline
+```
+
+| I want to... | Do this |
+|---|---|
+| Change the banner's text, icon or colors | `components/navigation/offlineBanner.tsx` |
+| Remove the banner | Delete `<OfflineBanner />` from `app/_layout.tsx` |
+| Change what counts as online | `NetInfo.configure` and the listener, both in `lib/queryClient.ts` (configure must stay above the listener) |
+
+The banner covers the status-bar area itself, and `AppHeader` drops its own top inset while the banner shows (it reads `useIsOffline()`), so the area is padded once. A screen that adds its own top inset should do the same.
+
 ## Project Structure
 
 ```
@@ -271,12 +308,11 @@ app/                       Expo Router files only: layouts, guards and thin rout
   (auth)/                  Unauthenticated screens (login)
   (dashboard)/             Auth-gated area; _layout.tsx is the guard
     dev/                   The demo dashboard group (example only)
-  no-internet.tsx          Shown while the device is offline
 screens/
   dev/                     Home, Data and demo dashboard screens (example only)
 components/
   ui/                      The UI kit
-  navigation/              Tab bar, header, drawer content
+  navigation/              Tab bar, header, drawer content, offline banner
   dev/                     Building blocks and live demos for the guide (example only)
 theme/                     Tokens, size scale, typography, useTheme()
 api/
@@ -287,7 +323,7 @@ api/
   types.ts                 JsonBody / ResData / ResItem type helpers
   schema.d.ts              GENERATED from the OpenAPI spec (do not edit)
 hooks/
-  core/                    Prebuilt hooks (ErrorToastListener, usePresence)
+  core/                    Prebuilt hooks (ErrorToastListener, usePresence, useIsOffline)
   resources/dev|prod/      One file per API resource (*.r.ts)
 stores/
   core/                    Error store

@@ -53,6 +53,17 @@ declare module "@tanstack/react-query" {
 
 // ─── Connectivity ─────────────────────────────────────────────
 // Pauses requests while offline and resumes them when the network returns.
+// Connectivity is verified against a real endpoint, not just the radio state.
+// configure() must run BEFORE the listener below: it discards every listener
+// registered earlier, which would silently disable offline detection.
+NetInfo.configure({
+  reachabilityUrl: "https://clients3.google.com/generate_204",
+  reachabilityTest: async (r) => r.status === 204,
+  reachabilityRequestTimeout: 15_000,
+  reachabilityShortTimeout: 5_000,
+  reachabilityLongTimeout: 60_000,
+});
+
 onlineManager.setEventListener((setOnline) =>
   NetInfo.addEventListener((state) =>
     setOnline(!!state.isConnected && state.isInternetReachable !== false),
