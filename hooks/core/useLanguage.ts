@@ -20,7 +20,7 @@ import {
   isRtlLanguage,
   LANGUAGES,
   type LanguageCode,
-} from "@/lib/i18n/languages";
+} from "@/i18n/languages";
 import { useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";

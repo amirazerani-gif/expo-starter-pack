@@ -489,7 +489,7 @@ Props, signatures and live examples for each are on the Home tab (`lib/constants
 
 ## Internationalization (`lib/i18n/`)
 
-Text, language choice and layout direction. Importing `lib/i18n` starts i18next, so `app/_layout.tsx` imports it first.
+The language list and translation files are in `i18n/`; `lib/i18n/` holds the code behind them: setup, language choice and layout direction. Importing `lib/i18n` starts i18next, so `app/_layout.tsx` imports it first.
 
 | File | Role |
 |---|---|
@@ -504,8 +504,8 @@ Text, language choice and layout direction. Importing `lib/i18n` starts i18next,
 
 A language exists in three places, and `npm run lang` keeps them in step (`scripts/commands/lang/`):
 
-1. its entry in `LANGUAGES` in `lib/i18n/languages.ts` (and the import of its locale file)
-2. `lib/i18n/locales/<code>.json`, which must contain every key of `en.json` (the entry's `resource` is checked against `typeof enLocale`, so a missing key is a compile error)
+1. its entry in `LANGUAGES` in `i18n/languages.ts` (and the import of its locale file)
+2. `i18n/locales/<code>.json`, which must contain every key of `en.json` (the entry's `resource` is checked against `typeof enLocale`, so a missing key is a compile error)
 3. `supportedLocales` of the `expo-localization` plugin in `app.json`, which iOS and Android read at build time (hence a native rebuild after a change)
 
 `lang add <code>` copies `en.json` to start the locale, appends the entry and updates `app.json`; `lang remove <code>` undoes all three; `lang list` shows the languages and runs the same comparison as the `languages` check of `npm run check`. The comparison (`scripts/commands/lang/config.mjs`) reports a missing or invalid locale file, missing keys, a `{{placeholder}}` that differs from English, an empty value, an entry importing the wrong file, and a code that is in `app.json` but not in the list (or the reverse). It reads `languages.ts` with a pattern for one `{ code, name, rtl, resource }` entry per language, so keep that shape when editing by hand. `en` is the source language and the fallback: it types every key and `lang` refuses to remove it. Codes are 2 or 3 letters, because the app matches `getLocales()[n].languageCode`: a regional variant (`pt-BR`) uses the plain code.

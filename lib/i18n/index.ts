@@ -32,7 +32,7 @@ import {
   LANGUAGES,
   type LanguageCode,
   type LanguagePreference,
-} from "./languages";
+} from "@/i18n/languages";
 import { i18nStorage } from "./storage";
 
 const i18n = createInstance();
@@ -85,7 +85,8 @@ function syncDirection(language: LanguageCode): boolean {
   // after that restart, carry on instead of restarting forever.
   if (i18nStorage.get(RESTART_KEY) === String(rtl)) return false;
   i18nStorage.set(RESTART_KEY, String(rtl));
-  restartApp();
+  // A refused restart is tried again on the next launch or language choice.
+  restartApp(() => i18nStorage.remove(RESTART_KEY));
   return true;
 }
 
@@ -106,7 +107,13 @@ i18n.on("languageChanged", (language) => {
   if (typeof document !== "undefined") document.documentElement.lang = language;
 });
 
-syncDirection(i18n.language as LanguageCode);
+/**
+ * Applies the direction of the language the app started in. Call it once the
+ * root layout has mounted: a restart needs a running activity.
+ */
+export function syncStartupDirection(): void {
+  syncDirection(i18n.language as LanguageCode);
+}
 
 // ─── Changing the language ────────────────────────────────────
 
@@ -123,6 +130,8 @@ export async function setLanguage(next: LanguagePreference): Promise<void> {
   if (next === "system") i18nStorage.remove(PREFERENCE_KEY);
   else i18nStorage.set(PREFERENCE_KEY, next);
   preference = next;
+  // A choice made by the user always gets its restart.
+  i18nStorage.remove(RESTART_KEY);
   listeners.forEach((listener) => listener());
   await applyLanguage(resolveLanguage(next));
 }

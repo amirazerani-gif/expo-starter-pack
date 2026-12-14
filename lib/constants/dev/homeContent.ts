@@ -1,7 +1,7 @@
 /**
  * lib/constants/dev/homeContent.ts
  * All the text of the Home screen outside the component docs. The words
- * are under dev.home.content in lib/i18n/locales. Example-only: safe to delete
+ * are under dev.home.content in i18n/locales. Example-only: safe to delete
  * with the rest of lib/constants/dev.
  */
 import type { IconName } from "@/components/ui/icon";
@@ -88,6 +88,7 @@ components/
   ui/              the UI kit
   navigation/      tab bar, header, drawer content
   dev/             the guide's building blocks and examples (example only)
+i18n/              languages.ts and the translation files
 theme/             tokens, sizes, typography, useTheme()
 api/               client, ApiError, types, pagination, generated schema
 hooks/

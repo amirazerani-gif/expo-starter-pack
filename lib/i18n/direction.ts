@@ -22,7 +22,8 @@ export function applyDirection(rtl: boolean): boolean {
     return false;
   }
 
-  I18nManager.allowRTL(true);
+  // Both flags: forceRTL(false) alone leaves a right-to-left device mirrored.
+  I18nManager.allowRTL(rtl);
   if (I18nManager.isRTL === rtl) return false;
   I18nManager.forceRTL(rtl);
   return true;
@@ -40,10 +41,11 @@ export function isRtlLayout(): boolean {
   return I18nManager.isRTL;
 }
 
-export function restartApp(): void {
+/** onFail runs when the platform refuses the restart. */
+export function restartApp(onFail: () => void): void {
   if (Platform.OS === "web") {
     window.location.reload();
     return;
   }
-  void reloadAppAsync("language direction changed");
+  reloadAppAsync("language direction changed").catch(onFail);
 }

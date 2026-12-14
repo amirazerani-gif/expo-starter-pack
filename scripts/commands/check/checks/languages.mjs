@@ -1,7 +1,7 @@
 /**
  * scripts/commands/check/checks/languages.mjs
  * The languages stay in agreement: the LANGUAGES list in
- * lib/i18n/languages.ts, one complete locale file per language, and
+ * i18n/languages.ts, one complete locale file per language, and
  * `supportedLocales` of the expo-localization plugin in app.json.
  */
 import { has } from "../../../lib/paths.mjs";
@@ -11,7 +11,7 @@ import { failed, passed } from "../result.mjs";
 
 async function check() {
   if (!has(LANGUAGES_FILE))
-    return passed("no language setup here (lib/i18n/languages.ts not found)");
+    return passed("no language setup here (i18n/languages.ts not found)");
 
   const { languages, problems } = inspect();
   const issues = problems.map((p) => ({

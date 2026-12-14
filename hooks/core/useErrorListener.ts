@@ -4,7 +4,7 @@
  * <ErrorToastListener /> once, inside the root layout, next to <ToastHost />.
  *
  * To change how an error type looks (title, toast style), edit ERROR_CONFIG.
- * Titles are translation keys (errors.*Title in lib/i18n/locales).
+ * Titles are translation keys (errors.*Title in i18n/locales).
  * Server and network errors stay on screen longer than the rest. The message,
  * the extra validation lines and the HTTP status badge come from the error.
  */

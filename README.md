@@ -307,7 +307,7 @@ The app is translated with `i18next`, and the language can be switched inside th
 
 **Which language is used**, in order: the language the user picked in the app (saved on the device), then the device language if the app ships it, then English. The picker is in the menu panel (`components/navigation/languageSwitcher.tsx`), so guests can reach it. "Device language" in the picker follows the phone again, including after the user changes the phone's language and returns to the app.
 
-**Managing languages.** Languages are configured in one file, `lib/i18n/languages.ts`: for each one its code, its name written in itself, whether it is right to left, and its locale file. The `lang` command edits it and keeps the other two places that must agree in step:
+**Managing languages.** Languages are configured in one file, `i18n/languages.ts`: for each one its code, its name written in itself, whether it is right to left, and its locale file. The `lang` command edits it and keeps the other two places that must agree in step:
 
 ```
 npm run lang                       list the languages and check they agree
@@ -317,7 +317,7 @@ npm run lang -- add xx --name "Name in its own language"
 npm run lang -- remove fr          remove it (--keep-file keeps the locale file)
 ```
 
-`add` creates `lib/i18n/locales/fr.json` as a copy of `en.json` (translate the values, keep the keys and the `{{placeholders}}`), adds the entry to `languages.ts` and the code to `supportedLocales` of the `expo-localization` plugin in `app.json`. The direction defaults to right to left for Arabic, Hebrew, Persian, Urdu and similar. English is the source language and the fallback: it types every key and cannot be removed. A regional variant such as `pt-BR` uses the plain code (`pt`), because the app matches the device's language. After adding or removing a language, rebuild the native app, because `supportedLocales` is native configuration.
+`add` creates `i18n/locales/fr.json` as a copy of `en.json` (translate the values, keep the keys and the `{{placeholders}}`), adds the entry to `languages.ts` and the code to `supportedLocales` of the `expo-localization` plugin in `app.json`. The direction defaults to right to left for Arabic, Hebrew, Persian, Urdu and similar. English is the source language and the fallback: it types every key and cannot be removed. A regional variant such as `pt-BR` uses the plain code (`pt`), because the app matches the device's language. After adding or removing a language, rebuild the native app, because `supportedLocales` is native configuration.
 
 `npm run check` has a `languages` check that fails when the list, the locale files and `app.json` disagree: a missing locale file, a key missing from a locale, a `{{placeholder}}` that differs from English, or a code missing from (or extra in) `supportedLocales`. Editing the files by hand still works; the check catches a forgotten step.
 
@@ -333,14 +333,14 @@ const { t } = useTranslation();
 
 Outside a component (a store, a util), use the instance: `import i18n from "@/lib/i18n"` then `i18n.t("errors.network")`.
 
-The text lives in `lib/i18n/locales/en.json`, `ar.json` and so on. Keys are typed from `en.json`, so a typo is a compile error and keys autocomplete. Every other locale must contain the same keys: a missing one is a compile error too.
+The text lives in `i18n/locales/en.json`, `ar.json` and so on. Keys are typed from `en.json`, so a typo is a compile error and keys autocomplete. Every other locale must contain the same keys: a missing one is a compile error too.
 
 | I want to... | Do this |
 |---|---|
 | Add a piece of text | Add the key to `en.json` and to every other locale file, then use `t("group.key")` |
 | Insert a value | `"hello": "Hello {{name}}"` and `t("hello", { name })` |
 | Use plurals | `"item_one": "{{count}} item"`, `"item_other": "{{count}} items"` and `t("item", { count })` (Arabic needs `_zero`, `_one`, `_two`, `_few`, `_many` and `_other`) |
-| Add a language | `npm run lang -- add fr`, then translate `lib/i18n/locales/fr.json` (see below) |
+| Add a language | `npm run lang -- add fr`, then translate `i18n/locales/fr.json` (see below) |
 | Remove a language | `npm run lang -- remove fr` |
 | See the languages | `npm run lang` |
 | Switch language from code | `setLanguage("ar")` or `setLanguage("system")` from `@/lib/i18n`, or `useLanguage()` |

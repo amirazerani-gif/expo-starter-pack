@@ -7,7 +7,7 @@
  *   npm run lang -- add fr        add French
  *   npm run lang -- remove fr     remove it
  *
- * It edits lib/i18n/languages.ts, the locale files and app.json. Nothing
+ * It edits i18n/languages.ts, the locale files and app.json. Nothing
  * else needs to change. It does not need a clean git tree: review the result
  * with git diff, and undo with git restore . && git clean -fd.
  */
@@ -58,7 +58,7 @@ Options (remove):
 A code is 2 or 3 letters (fr, es, pt, ckb). A regional variant such as pt-BR
 uses the plain code, because the app matches the device's language.
 
-add creates lib/i18n/locales/<code>.json as a copy of en.json: translate its
+add creates i18n/locales/<code>.json as a copy of en.json: translate its
 values, keep the keys. ${SOURCE_LANGUAGE} is the source language and the fallback, and cannot be removed.
 After add or remove, rebuild the native app: supportedLocales is native config.
 

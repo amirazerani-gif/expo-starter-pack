@@ -1,7 +1,7 @@
 /**
  * components/navigation/languageSwitcher.tsx
  * Lets the user pick the app language: one chip for "Device language" and
- * one per shipped language (lib/i18n/languages.ts), each named in its own
+ * one per shipped language (i18n/languages.ts), each named in its own
  * language. It is shown in the menu panel, so guests can reach it too.
  *
  * Switching between a left-to-right and a right-to-left language restarts

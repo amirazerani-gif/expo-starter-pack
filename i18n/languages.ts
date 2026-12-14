@@ -1,5 +1,5 @@
 /**
- * lib/i18n/languages.ts
+ * i18n/languages.ts
  * The one place that describes the app's languages. Everything else (the
  * translations, the switcher, the layout direction) is built from this list.
  *

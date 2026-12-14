@@ -1,15 +1,15 @@
 /**
  * scripts/commands/lang/config.mjs
  * Reads, edits and verifies the language configuration, which lives in three
- * places that must agree: the LANGUAGES list in lib/i18n/languages.ts, one
+ * places that must agree: the LANGUAGES list in i18n/languages.ts, one
  * locale file per language, and `supportedLocales` of the expo-localization
  * plugin in app.json. Used by the `lang` command and the `languages` check.
  */
 import fs from "node:fs";
 import { abs, has } from "../../lib/paths.mjs";
 
-export const LANGUAGES_FILE = "lib/i18n/languages.ts";
-export const LOCALES_DIR = "lib/i18n/locales";
+export const LANGUAGES_FILE = "i18n/languages.ts";
+export const LOCALES_DIR = "i18n/locales";
 export const APP_JSON = "app.json";
 export const SOURCE_LANGUAGE = "en";
 export const CODE_RE = /^[a-z]{2,3}$/;
@@ -37,8 +37,7 @@ const LIST_START = "export const LANGUAGES = [\n";
 const LIST_END = "] as const satisfies";
 
 // ─── languages.ts ───────────────────────────────────────────────
-export const readSource = () =>
-  fs.readFileSync(abs(LANGUAGES_FILE), "utf8");
+export const readSource = () => fs.readFileSync(abs(LANGUAGES_FILE), "utf8");
 
 export function parseLanguages(text) {
   const start = text.indexOf(LIST_START);
@@ -77,10 +76,7 @@ export function addToSource(text, { code, name, rtl }) {
 }
 
 export function removeFromSource(text, code) {
-  const entry = new RegExp(
-    `  \\{\\s*code:\\s*"${code}",[^}]*\\},?\\n`,
-    "g",
-  );
+  const entry = new RegExp(`  \\{\\s*code:\\s*"${code}",[^}]*\\},?\\n`, "g");
   const imp = new RegExp(
     `^import \\w+ from "\\./locales/${code}\\.json";\\n`,
     "m",
@@ -122,10 +118,7 @@ export function syncAppJson(raw, codes) {
   json.expo.plugins ??= [];
   const found = pluginOf(json);
   if (!found) {
-    json.expo.plugins.push([
-      "expo-localization",
-      { supportsRTL: true, supportedLocales: codes },
-    ]);
+    json.expo.plugins.push(["expo-localization", { supportedLocales: codes }]);
   } else {
     const options = Array.isArray(found.entry) ? { ...found.entry[1] } : {};
     const list = options.supportedLocales;
@@ -133,7 +126,6 @@ export function syncAppJson(raw, codes) {
       list && !Array.isArray(list) && typeof list === "object"
         ? Object.fromEntries(Object.keys(list).map((k) => [k, codes]))
         : codes;
-    options.supportsRTL ??= true;
     found.plugins[found.i] = ["expo-localization", options];
   }
   // Keep the list on one line, as Prettier writes it.
@@ -162,14 +154,19 @@ export function readLocale(code) {
 export function flatten(obj, prefix = "") {
   const out = {};
   for (const [k, v] of Object.entries(obj ?? {})) {
-    if (v && typeof v === "object") Object.assign(out, flatten(v, `${prefix}${k}.`));
+    if (v && typeof v === "object")
+      Object.assign(out, flatten(v, `${prefix}${k}.`));
     else out[`${prefix}${k}`] = v;
   }
   return out;
 }
 
 const placeholders = (s) =>
-  String(s).match(/\{\{\s*\w+\s*\}\}/g)?.map((p) => p.replace(/\s/g, "")).sort().join(",") ?? "";
+  String(s)
+    .match(/\{\{\s*\w+\s*\}\}/g)
+    ?.map((p) => p.replace(/\s/g, ""))
+    .sort()
+    .join(",") ?? "";
 
 export function listLocaleFiles() {
   if (!has(LOCALES_DIR)) return [];
@@ -208,26 +205,50 @@ export function inspect() {
   if (new Set(codes).size !== codes.length)
     add("error", LANGUAGES_FILE, "a language code is listed twice");
   if (!codes.includes(SOURCE_LANGUAGE))
-    add("error", LANGUAGES_FILE, `"${SOURCE_LANGUAGE}" must stay in the list: it is the source language and the fallback`);
+    add(
+      "error",
+      LANGUAGES_FILE,
+      `"${SOURCE_LANGUAGE}" must stay in the list: it is the source language and the fallback`,
+    );
 
   for (const l of languages) {
     const imported = imports.find((i) => i.name === l.resource);
     if (!imported)
-      add("error", LANGUAGES_FILE, `"${l.code}" uses ${l.resource}, which is not imported from ./locales/`);
+      add(
+        "error",
+        LANGUAGES_FILE,
+        `"${l.code}" uses ${l.resource}, which is not imported from ./locales/`,
+      );
     else if (imported.code !== l.code)
-      add("error", LANGUAGES_FILE, `"${l.code}" uses the locale file of "${imported.code}"`);
+      add(
+        "error",
+        LANGUAGES_FILE,
+        `"${l.code}" uses the locale file of "${imported.code}"`,
+      );
     if (RTL_CODES.has(l.code) && !l.rtl)
-      add("warning", LANGUAGES_FILE, `"${l.code}" is usually written right to left, but rtl is false`);
+      add(
+        "warning",
+        LANGUAGES_FILE,
+        `"${l.code}" is usually written right to left, but rtl is false`,
+      );
   }
   for (const i of imports)
     if (!codes.includes(i.code))
-      add("error", LANGUAGES_FILE, `locales/${i.code}.json is imported but has no entry in the list`);
+      add(
+        "error",
+        LANGUAGES_FILE,
+        `locales/${i.code}.json is imported but has no entry in the list`,
+      );
 
   // Locale files against the source language.
   const source = readLocale(SOURCE_LANGUAGE);
   const sourceFlat = source.data ? flatten(source.data) : null;
   if (!sourceFlat)
-    add("error", source.file, source.missing ? "file not found" : `invalid JSON: ${source.invalid}`);
+    add(
+      "error",
+      source.file,
+      source.missing ? "file not found" : `invalid JSON: ${source.invalid}`,
+    );
   for (const l of languages) {
     if (l.code === SOURCE_LANGUAGE || !sourceFlat) continue;
     const loc = readLocale(l.code);
@@ -242,22 +263,39 @@ export function inspect() {
     const flat = flatten(loc.data);
     const missing = Object.keys(sourceFlat).filter((k) => !(k in flat));
     const extra = Object.keys(flat).filter((k) => !(k in sourceFlat));
-    const list = (a) => `${a.slice(0, 4).join(", ")}${a.length > 4 ? `, and ${a.length - 4} more` : ""}`;
+    const list = (a) =>
+      `${a.slice(0, 4).join(", ")}${a.length > 4 ? `, and ${a.length - 4} more` : ""}`;
     if (missing.length)
-      add("error", loc.file, `missing ${missing.length} key${missing.length === 1 ? "" : "s"} that en.json has: ${list(missing)}`);
+      add(
+        "error",
+        loc.file,
+        `missing ${missing.length} key${missing.length === 1 ? "" : "s"} that en.json has: ${list(missing)}`,
+      );
     if (extra.length)
-      add("warning", loc.file, `${extra.length} key${extra.length === 1 ? "" : "s"} not in en.json: ${list(extra)}`);
+      add(
+        "warning",
+        loc.file,
+        `${extra.length} key${extra.length === 1 ? "" : "s"} not in en.json: ${list(extra)}`,
+      );
     for (const k of Object.keys(flat)) {
       if (!(k in sourceFlat)) continue;
       if (String(flat[k]).trim() === "")
         add("error", loc.file, `"${k}" is empty`);
       else if (placeholders(flat[k]) !== placeholders(sourceFlat[k]))
-        add("error", loc.file, `"${k}" must contain the same {{placeholders}} as en.json`);
+        add(
+          "error",
+          loc.file,
+          `"${k}" must contain the same {{placeholders}} as en.json`,
+        );
     }
   }
   for (const code of listLocaleFiles())
     if (!codes.includes(code))
-      add("warning", localeFile(code), "not in the language list (npm run lang -- add " + code + " to use it)");
+      add(
+        "warning",
+        localeFile(code),
+        "not in the language list (npm run lang -- add " + code + " to use it)",
+      );
 
   // app.json
   if (!has(APP_JSON)) {
@@ -267,20 +305,40 @@ export function inspect() {
     try {
       sup = supportedLocalesOf(readAppJson());
     } catch (e) {
-      add("error", APP_JSON, `invalid JSON: ${String(e.message).split("\n")[0]}`);
+      add(
+        "error",
+        APP_JSON,
+        `invalid JSON: ${String(e.message).split("\n")[0]}`,
+      );
     }
     if (sup) {
       if (!sup.plugin)
-        add("error", APP_JSON, 'the "expo-localization" plugin is missing from plugins');
+        add(
+          "error",
+          APP_JSON,
+          'the "expo-localization" plugin is missing from plugins',
+        );
       else if (!sup.codes)
-        add("error", APP_JSON, "the expo-localization plugin has no supportedLocales");
+        add(
+          "error",
+          APP_JSON,
+          "the expo-localization plugin has no supportedLocales",
+        );
       else {
         const missing = codes.filter((c) => !sup.codes.includes(c));
         const extra = sup.codes.filter((c) => !codes.includes(c));
         if (missing.length)
-          add("error", APP_JSON, `supportedLocales is missing ${missing.join(", ")}`);
+          add(
+            "error",
+            APP_JSON,
+            `supportedLocales is missing ${missing.join(", ")}`,
+          );
         if (extra.length)
-          add("error", APP_JSON, `supportedLocales lists ${extra.join(", ")}, which the app does not ship`);
+          add(
+            "error",
+            APP_JSON,
+            `supportedLocales lists ${extra.join(", ")}, which the app does not ship`,
+          );
       }
     }
   }

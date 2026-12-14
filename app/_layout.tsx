@@ -19,7 +19,7 @@
  * To add a global provider, wrap it inside RootLayoutNav. Register new
  * top-level route groups as <Stack.Screen /> entries below.
  */
-import "@/lib/i18n";
+import { syncStartupDirection } from "@/lib/i18n";
 import { OfflineBanner } from "@/components/navigation/offlineBanner";
 import { ToastHost } from "@/components/ui/toast";
 import { ErrorToastListener } from "@/hooks/core/useErrorListener";
@@ -59,6 +59,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     void useAuthStore.getState().hydrate();
+  }, []);
+
+  useEffect(() => {
+    syncStartupDirection();
   }, []);
 
   useEffect(() => {

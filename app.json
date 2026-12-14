@@ -44,7 +44,6 @@
       [
         "expo-localization",
         {
-          "supportsRTL": true,
           "supportedLocales": ["en", "ar"]
         }
       ]

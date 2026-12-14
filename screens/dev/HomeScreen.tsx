@@ -32,7 +32,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const LANGUAGE_STEPS = [
   {
     key: "setup",
-    code: "lib/i18n/languages.ts\nlib/i18n/locales/en.json\nlib/i18n/locales/ar.json",
+    code: "i18n/languages.ts\ni18n/locales/en.json\ni18n/locales/ar.json",
   },
   {
     key: "text",
