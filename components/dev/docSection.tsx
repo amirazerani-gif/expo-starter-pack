@@ -10,6 +10,7 @@
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/theme";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { CodeBlock } from "./codeBlock";
 import { Collapsible } from "./collapsible";
@@ -43,6 +44,7 @@ type DocSectionProps = {
 
 export function DocSection({ doc, defaultOpen, children }: DocSectionProps) {
   const { spacing } = useTheme();
+  const { t } = useTranslation();
   return (
     <Collapsible title={doc.title} defaultOpen={defaultOpen}>
       <Text size="sm" dim>
@@ -50,18 +52,18 @@ export function DocSection({ doc, defaultOpen, children }: DocSectionProps) {
       </Text>
 
       <View style={{ gap: spacing.xs }}>
-        <Label>Import</Label>
+        <Label>{t("dev.docs.labels.import")}</Label>
         <CodeBlock code={doc.import} />
       </View>
 
       <View style={{ gap: spacing.xs }}>
-        <Label>Signature</Label>
+        <Label>{t("dev.docs.labels.signature")}</Label>
         <CodeBlock code={doc.signature} />
       </View>
 
       {children ? (
         <View style={{ gap: spacing.sm }}>
-          <Label>Examples</Label>
+          <Label>{t("dev.docs.labels.examples")}</Label>
           {children}
         </View>
       ) : null}

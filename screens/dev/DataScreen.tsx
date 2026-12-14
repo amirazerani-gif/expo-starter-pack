@@ -15,13 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import {
-  DATA_END,
-  DATA_GROUPS,
-  DATA_INTRO,
-  FLOW,
-  STATE_SPLIT,
-} from "@/lib/constants/dev/dataContent";
+import { getDataContent } from "@/lib/constants/dev/dataContent";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
 import { router } from "expo-router";
@@ -30,6 +25,9 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DataScreen() {
+  const { t } = useTranslation();
+  const { DATA_INTRO, FLOW, STATE_SPLIT, DATA_GROUPS, DATA_END } =
+    getDataContent(t);
   const { theme, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const isAuthenticated = useAuthStore((s) => s.status === "authed");
@@ -49,7 +47,7 @@ export default function DataScreen() {
       {/* ── The request path ─────────────────────────────────── */}
       <View style={{ gap: spacing.md }}>
         <SectionTitle
-          title="How a request flows"
+          title={t("dev.data.flow")}
           text="Top to bottom, and back up."
         />
         <Card style={{ gap: spacing.md }}>
@@ -76,7 +74,7 @@ export default function DataScreen() {
       {/* ── Server state vs app state ────────────────────────── */}
       <View style={{ gap: spacing.md }}>
         <SectionTitle
-          title="Two kinds of state"
+          title={t("dev.data.state")}
           text="Keeping them apart avoids most data bugs."
         />
         <Card style={{ gap: spacing.md }}>
@@ -122,7 +120,7 @@ export default function DataScreen() {
         </Text>
         <Button
           title={
-            isAuthenticated ? "Open the demo dashboard" : "Sign in to the demo"
+            isAuthenticated ? t("dev.home.openDemo") : t("dev.home.signInDemo")
           }
           rightIcon="arrow-forward"
           onPress={() =>

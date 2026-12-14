@@ -112,6 +112,334 @@
       "seconds": "{{n}}s ago",
       "minutes": "{{n}}m ago",
       "hours": "{{n}}h ago"
+    },
+    "home": {
+      "languages": {
+        "title": "Languages",
+        "intro": "English and Arabic are included. The app follows the device language until the user picks one in the menu.",
+        "setupTitle": "How it is set up",
+        "setup": "lib/i18n/languages.ts is the one list of languages. Each has its own file in lib/i18n/locales. Server requests carry Accept-Language.",
+        "textTitle": "Translated text",
+        "text": "Add the key to every locale file, then read it with t(). Keys are typed from en.json, so a typo or a missing translation fails the type-check.",
+        "addTitle": "Add a language",
+        "add": "The command creates the locale file as a copy of en.json and updates the list and app.json. Translate the file, then rebuild the native app.",
+        "rtl": "Switching between left-to-right and right-to-left restarts the app on iOS and Android."
+      },
+      "whatYouGet": "What you get",
+      "quickStart": "Quick start",
+      "quickStartText": "From zero to a running app.",
+      "openDemo": "Open the demo dashboard",
+      "signInDemo": "Sign in to the demo",
+      "structure": "Project structure",
+      "structureText": "Routes stay thin; screens, components and data have their own folders.",
+      "makeItYours": "Make it yours",
+      "uiKit": "UI kit",
+      "content": {
+        "hero": {
+          "tagline": "A production-ready Expo template: tabs, an auth-gated dashboard, a typed data layer and a themed UI kit, running end to end before you have a server."
+        },
+        "features": {
+          "net": {
+            "title": "Typed networking",
+            "text": "One openapi-fetch client typed from your OpenAPI spec, with query hooks and cache keys derived from it. No hand-written API types."
+          },
+          "auth": {
+            "title": "Auth and guards",
+            "text": "A token store persisted in SecureStore, a guarded dashboard group, and automatic sign-out when a token expires."
+          },
+          "errors": {
+            "title": "Global error handling",
+            "text": "One ApiError type, one error store and toasts, with per-request flags when a screen shows the error inline."
+          },
+          "nav": {
+            "title": "Navigation shell",
+            "text": "A floating tab bar with a menu panel, and a header with an account entry for guests and signed-in users."
+          },
+          "kit": {
+            "title": "Themed UI kit",
+            "text": "Components on one size scale with light and dark mode, one place to set the font, and live examples further down this page."
+          },
+          "mock": {
+            "title": "Mock backend",
+            "text": "npm run mock serves the demo contract, so the login, items and profile work immediately."
+          }
+        },
+        "steps": {
+          "create": {
+            "title": "Create your app",
+            "text": "Scaffold a project from the template."
+          },
+          "mock": {
+            "title": "Point it at the mock",
+            "text": "Copy the environment file, then set EXPO_PUBLIC_API_DEV_URL to http://<your-LAN-IP>:4010 so a physical phone can reach the mock. Emulators use their own host address. The app checks this file before it starts and tells you what to fix if a value is still a placeholder."
+          },
+          "run": {
+            "title": "Run the mock and the app",
+            "text": "Two terminals: the mock API on port 4010, then the app."
+          },
+          "signIn": {
+            "title": "Sign in",
+            "text": "Any non-empty email and password work against the mock. You land on the demo dashboard."
+          }
+        },
+        "stepsNote": "The mock returns canned data and stores nothing, so created or edited items are not saved. It exists to show the architecture working.",
+        "customize": {
+          "rebrand": {
+            "title": "Rebrand",
+            "text": "Edit the colors, radius and spacing in theme/tokens.ts. Every component reads them, in light and dark."
+          },
+          "font": {
+            "title": "Change the font",
+            "text": "List your font files in appFonts and map them to weights in fontFamilies, both in theme/typography.ts. Text, Button and Input follow."
+          },
+          "name": {
+            "title": "Name your app",
+            "text": "Set the name, slug, scheme and bundle identifiers in app.json."
+          },
+          "backend": {
+            "title": "Connect your backend",
+            "text": "The Data tab walks through it: set OPENAPI_URL, run npm run gen:api, then add your resources in hooks/resources/prod."
+          },
+          "remove": {
+            "title": "Remove the example",
+            "text": "Run npm run strip-example to delete the guide and the demo dashboard in one go. Everything that only exists to teach lives in folders named dev; see Safe to delete below."
+          }
+        },
+        "demo": {
+          "title": "The demo dashboard",
+          "text": "After signing in you land on a small working app: a paginated items list, create and delete, and a profile you can edit with inline validation errors. Each part names the file it is built from. It is the reference for building your own screens, and it deletes in one go."
+        },
+        "delete": {
+          "title": "Safe to delete",
+          "text": "The guide you are reading and the demo dashboard are example-only. Each lives in its own folder, so removing them takes one go and nothing else depends on them.",
+          "note": "Deleting by hand: afterwards, point app/(tabs)/index.tsx and the second tab at your own screens, and rename the dashboard group in app/(dashboard)/_layout.tsx. The UI kit in components/ui, the navigation shell and the data layer stay.",
+          "scriptTitle": "Or let the script do it",
+          "scriptText": "npm run strip-example removes all of the above and the resources nothing uses afterwards, then leaves a Hello world Home screen and a Hello dashboard behind. It lists every change and waits for your yes, refuses to run unless your git working tree is clean, and runs the type-check before and after. It stays in the project afterwards and just reports that there is nothing left to strip.",
+          "scriptNote": "The -- after the script name passes the flag through npm to the script. Other flags: --yes skips the prompt and --skip-tsc skips the type-checks."
+        },
+        "kitIntro": "Everything below is imported from components/ui. Each entry lists the import, the props and live examples. Components share one size scale, one set of states and the theme, so they look consistent without extra styling.",
+        "groups": {
+          "foundations": {
+            "title": "Foundations",
+            "text": "Theme, typography and the shared size scale."
+          },
+          "controls": {
+            "title": "Controls",
+            "text": "Buttons and form inputs."
+          },
+          "display": {
+            "title": "Display",
+            "text": "Containers, icons and indicators."
+          },
+          "overlays": {
+            "title": "Overlays",
+            "text": "Panels and messages that appear above the screen."
+          }
+        }
+      }
+    },
+    "data": {
+      "content": {
+        "s01": "Data and networking",
+        "s02": "How a request travels, how mutations and auth work, what happens automatically, and how to connect your own backend.",
+        "s03": "Screen",
+        "s04": "Calls a hook and renders its data, loading and error state. No request building, no API types.",
+        "s05": "Resource hook",
+        "s06": "One file per resource. Owns the path, the select, the error flags and the invalidation.",
+        "s07": "openapi-react-query on the client. Params, responses and cache keys are derived from the spec.",
+        "s08": "Client and middleware",
+        "s09": "One openapi-fetch client. Adds the token, throws ApiError on any non-2xx, signs out on a 401.",
+        "s10": "Backend",
+        "s11": "The mock in development, your API in production. The shapes come from the OpenAPI spec either way.",
+        "s12": "Server state: TanStack Query",
+        "s13": "Anything the backend owns (items, the profile, the signed-in user). Cached and invalidated by query key. The user is server state (useMe), never copied into a store.",
+        "s14": "App state: zustand",
+        "s15": "Anything only the app knows: the session token and status, and the pending global error.",
+        "s16": "Reading and writing data",
+        "s17": "The conventions every resource hook follows.",
+        "s18": "Queries and keys",
+        "s19": "queryOptions, an inline select, never a hand-written key",
+        "s20": "Build the options from $api, unwrap the envelope with an inline select, pass them to useQuery. The cache key is made from the method, path and request, so you never write it. Renaming a path in the spec turns every stale use into a type error.",
+        "s21": "Write select inline. A shared generic helper loses the response type.",
+        "s22": "Invalidate with $api.queryOptions('get', path).queryKey, never a literal array.",
+        "s23": "The list key prefix-matches the infinite list but not detail queries. Invalidate a detail explicitly.",
+        "s24": "A string option that names a spec field (like pageParamName) needs a satisfies QueryParamName guard.",
+        "s25": "Infinite lists",
+        "s26": "Page numbers, flattened for the screen",
+        "s27": "useInfiniteQuery with the page parameter named after the spec. The hook returns the query plus a flat items array. The mock serves one page only, so the list never loads more.",
+        "s28": "Mutations: two styles",
+        "s29": "Automatic by default, manual when the hook shapes the request",
+        "s30": "Most mutations are automatic: the variables are the request itself, so $api.useMutation builds the call from the spec and you call mutate({ body, params }). onSuccess receives the whole envelope (res.data, res.message), which is where you invalidate.",
+        "s31": "Use the manual style when the hook must change the request before it is sent, or the result before it is used. Login is the case: it adds a device_name the screen should not know about, then the token goes into the auth store.",
+        "s32": "Manual means a plain useMutation whose mutationFn calls client.POST and unwrap(). You keep the same typing, the same ApiError and the same global error handling.",
+        "s33": "Rule of thumb: if the screen can pass the request as it is, use $api.useMutation. If the hook adds, hides or transforms something, write it by hand.",
+        "s34": "Mutations never retry.",
+        "s35": "Deleting by id",
+        "s36": "The id goes at the call site",
+        "s37": "A hook that targets one record does not take the id as an argument. The screen passes it in the path params when it calls mutate, so one hook serves every row. After the delete, the hook drops that item's cached detail instead of refetching it, which would 404, and refreshes the list.",
+        "s38": "File uploads",
+        "s39": "multipart() builds the form body",
+        "s40": "Wrap the file in multipart() and the client sends multipart/form-data. The file is { uri, name, type }, which is what an image picker returns. The template has no upload demo and no picker, because picking a file needs a package your app adds itself. The hook below is the pattern for an upload endpoint in your spec. Checked against the library and the types, not on a physical device.",
+        "s41": "Auth and protected screens",
+        "s42": "How the session works and how it drives navigation.",
+        "s43": "The token and the session",
+        "s44": "SecureStore, a status, and three actions",
+        "s45": "The auth store keeps the bearer token in SecureStore, so it survives restarts and is stored encrypted by the OS. Its status is loading while the token is being read at launch, then authed or guest.",
+        "s46": "hydrate() reads the token on launch. setSession(token) runs after a successful login. clearSession() removes the token.",
+        "s47": "The client middleware reads the token from the store and adds the Authorization header to every request.",
+        "s48": "The signed-in user is not in the store. Fetch it with useMe.",
+        "s49": "Login stores the session in the manual useLogin hook; logout calls the API, then clears the session even if the request fails.",
+        "s50": "The protected stack",
+        "s51": "app/(dashboard)/_layout.tsx redirects by session status",
+        "s52": "Everything under app/(dashboard) is protected by its layout. The layout reads the session status and redirects, so screens inside never check whether the user is signed in.",
+        "s53": "Guest: redirected to /(auth)/login.",
+        "s54": "Signed in but outside a known group: redirected to the default group.",
+        "s55": "VALID_DASHBOARD_GROUPS and DEFAULT_GROUP in that layout list your dashboard groups. Add a folder, add its name there.",
+        "s56": "The login screen navigates into the dashboard once the status is authed. Logout clears the session and the guard sends the user back.",
+        "s57": "Role-based navigation",
+        "s58": "A pattern, not wired code",
+        "s59": "The demo user has no roles. If yours does, filter the menu from server state, and guard the group as well.",
+        "s60": "What happens automatically",
+        "s61": "Behavior you get without writing code.",
+        "s62": "Automatic sign-out",
+        "s63": "A 401 with a token ends the session",
+        "s64": "When a request that carried a token comes back 401, the middleware calls clearSession(). The status becomes guest, in-flight queries are cancelled, the cache is cleared (in memory and on disk) and the dashboard guard redirects to login. A wrong password on the login request does not trigger it, because that request carried no token.",
+        "s65": "Only a 401 signs out. A 403 or a 404 is an ordinary error.",
+        "s66": "Change the rule in the 401 branch of the middleware in api/client.ts.",
+        "s67": "Global error handling",
+        "s68": "Failures become one toast, flags opt out",
+        "s69": "Every non-2xx becomes an ApiError. A failing request is parsed into the error store (message, status, remaining validation errors), and ErrorToastListener, mounted in the root layout next to ToastHost, shows it as one toast and clears it. You write nothing for the default case.",
+        "s70": "Queries are silent unless meta: { reportErrors: true }.",
+        "s71": "Mutations toast unless meta: { skipGlobalError: true }. Use it when the screen shows the error inline.",
+        "s72": "skipGlobalError only covers 4xx. A 5xx or a network failure always toasts.",
+        "s73": "Titles and durations per status live in ERROR_CONFIG in hooks/core/useErrorListener.ts.",
+        "s74": "A hook's error is typed from the spec and may be never. Read it as unknown and narrow with isApiError.",
+        "s75": "Inline validation errors",
+        "s76": "A form reads error.fieldErrors",
+        "s77": "A form's mutation sets skipGlobalError, so a 4xx is not toasted. The screen narrows the error and shows the first message per field under each input. Anything that is not a field error, such as a 4xx without an errors map, shows as one message under the form.",
+        "s78": "Retries and offline",
+        "s79": "Short drops are absorbed",
+        "s80": "Queries retry 5xx and network failures twice, never 4xx, so a brief outage resolves before any toast. While the device is offline, requests pause instead of failing, screens keep their data and a warning strip above the header says so. Everything resumes on reconnect. The retry rules live in lib/queryClient.ts.",
+        "s81": "No error and no redirect offline: the app stays usable and the banner (components/navigation/offlineBanner.tsx) is mounted once in the root layout.",
+        "s82": "A paused query has isLoading false and isPaused true. A screen with no data checks isPaused to say why it is empty.",
+        "s83": "Mutations wait for the connection too and run on reconnect.",
+        "s84": "useIsOffline() (hooks/core/useIsOffline.ts) is true while offline.",
+        "s85": "Saved cache",
+        "s86": "Data survives closing the app",
+        "s87": "The query cache is saved to disk after every change and restored at launch, so a screen shows its last data at once and refreshes it in the background when it is older than staleTime. Resource hooks do not change: a hook never touches the storage, and every successful query is saved unless it opts out. Sign-out deletes the saved copy.",
+        "s88": "Kept for 7 days (CACHE_MAX_AGE). Bump CACHE_VERSION when a response shape changes.",
+        "s89": "Mutations and failed queries are never saved, so the login token never reaches the disk.",
+        "s90": "The saved copy is not encrypted, unlike the token in SecureStore.",
+        "s91": "Storage is SQLite on iOS and Android, localStorage on the web (lib/cache/storage.ts).",
+        "s92": "Sign in and open the dashboard home: the Cache card lists the queries in memory live, whether each is on disk, and clears the cache or reloads the app.",
+        "s93": "Controlling the saved cache",
+        "s94": "Opt out, invalidate, clear, look inside",
+        "s95": "Opt a query out with persist: false in its meta. Invalidating and removing queries need no extra code, because the next snapshot replaces the saved one. clearCache() empties memory and disk, and getCacheInfo() reports what is saved.",
+        "s96": "persist: false only keeps the data off the disk. For data that must always be live, also set staleTime: 0 and gcTime: 0.",
+        "s97": "Keep the flag in the shared options function, so every use of the key agrees.",
+        "s98": "Invalidated queries are saved as stale and refetch when a screen uses them after the next launch.",
+        "s99": "clearCache() runs by itself when the session ends. getCacheInfo() returns inMemory, saved, savedQueries, savedHashes, savedSize and savedAt.",
+        "s100": "Keep gcTime at CACHE_MAX_AGE or higher (lib/queryClient.ts sets it), or unused queries drop out of the saved cache.",
+        "s101": "Languages and the server",
+        "s102": "The server answers in the app language",
+        "s103": "Every request carries an Accept-Language header with the app language, so a backend that supports it returns validation and success messages in that language. When the user changes the language, all queries are refetched, so no saved message stays in the old one.",
+        "s104": "A message sent by the server is shown as is: the template does not translate it.",
+        "s105": "The text of the app itself lives in lib/i18n/locales. Pick the language from the menu panel.",
+        "s106": "Add or remove a language with npm run lang -- add fr or remove fr. It updates lib/i18n/languages.ts, the locale file and app.json together.",
+        "s107": "Switching between a left-to-right and a right-to-left language restarts the app on iOS and Android.",
+        "s108": "Connecting your backend",
+        "s109": "The mock is a stand-in. Here is how to replace it.",
+        "s110": "The mock backend",
+        "s111": "Prism, serving openapi/openapi.yaml",
+        "s112": "npm run mock serves the demo contract on port 4010, so the app works before you have a server. Any credentials sign in. The spec is the single source of truth: it describes the endpoints, and the app's types come from it.",
+        "s113": "The mock is stateless. Created, edited and deleted data is not kept, so watch the requests in the Prism terminal instead.",
+        "s114": "Prism answers with the examples in the spec. To get a declared status, send a Prefer: code=422 header; the profile demo does this on its second button.",
+        "s115": "A status the operation does not declare returns a 404 from Prism.",
+        "s116": "Restart the mock after editing the spec, then run npm run gen:api.",
+        "s117": "Wire in your API",
+        "s118": "Env, spec, generate, fix the type errors",
+        "s119": "The types are generated from your backend's OpenAPI spec into api/schema.d.ts. Do not edit that file.",
+        "s120": "1. In .env set the API host (EXPO_PUBLIC_API_DEV_URL for development, EXPO_PUBLIC_API_BASE_URL for production). On a physical phone use your machine's LAN IP, not localhost. The app validates these values before it bundles and stops with a clear message if one is wrong.",
+        "s121": "2. Set OPENAPI_URL in .env to your spec URL, or replace openapi/openapi.yaml with your spec file.",
+        "s122": "3. Run npm run gen:api. It rewrites api/schema.d.ts.",
+        "s123": "4. Run npm run check. Every call that no longer matches your spec is now a type error in the type-check. Fix the resource hooks one by one.",
+        "s124": "5. Write your resources in hooks/resources/prod, following the dev examples, and delete the demo ones.",
+        "s125": "6. Restart Metro with npx expo start -c, since env values are read at build time.",
+        "s126": "If your backend differs",
+        "s127": "Each assumption lives in one file",
+        "s128": "The demo backend is Laravel-style. If yours is not, change the matching file, not every hook.",
+        "s129": "Response envelope { message, data }: the select in each hook and unwrap in api/client.ts.",
+        "s130": "Pagination (page numbers, meta.last_page): api/pagination.ts. Cursor or offset paging means a new getNextPageParam.",
+        "s131": "Validation errors (422 with an errors map): ErrorBody and fieldErrors in api/errors.ts.",
+        "s132": "Auth header and the sign-out status: the middleware in api/client.ts.",
+        "s133": "What login returns and how the token is read: the login hook and stores/dev/auth.store.ts.",
+        "s134": "Toast titles per status: ERROR_CONFIG in hooks/core/useErrorListener.ts.",
+        "s135": "See it working",
+        "s136": "The demo dashboard runs these patterns against the mock: an infinite list, create and delete, and a profile form with inline errors."
+      },
+      "flow": "How a request flows",
+      "state": "Two kinds of state"
+    },
+    "docs": {
+      "labels": {
+        "import": "Import",
+        "signature": "Signature",
+        "examples": "Examples"
+      },
+      "theme": {
+        "description": "Colors, radius and spacing are tokens in theme/tokens.ts, with a light and a dark set chosen by the device. Read them with useTheme() and never hard-code a color in a screen. Edit the tokens to rebrand the whole app.",
+        "title": "Theme"
+      },
+      "text": {
+        "description": "The only text component. Font family, weights and sizes come from theme/typography.ts and the color from the theme, so changing the font once changes every component. You can define several families and pick one per element.",
+        "title": "Text and typography"
+      },
+      "sizes": {
+        "description": "Every control (Button, Input, TextArea, Chip, Checkbox, RadioGroup) shares one size scale from theme/sizes.ts, so a md Button and a md Input are the same height. Heights are 25, 30 and 35, and each control extends its touch area to 44. Edit the numbers once to resize the kit.",
+        "title": "Control sizes"
+      },
+      "button": {
+        "description": "Solid by default: a primary background with a white label. The label weight comes from typography.controlWeight. Icons are Ionicons names, sized and colored by the button. While loading it is disabled and shows a spinner."
+      },
+      "input": {
+        "description": "A single-line input with its label, hint and error in one wrapper. The border follows the state: default, primary while focused, error when invalid. It forwards its ref and accepts every TextInput prop."
+      },
+      "textArea": {
+        "description": "The same look and props as Input, for several lines. rows sets the minimum height and the box grows with the content."
+      },
+      "switch": {
+        "description": "The native switch with theme colors. With a label the whole row is the touch target. The switch keeps the platform's own size."
+      },
+      "checkbox": {
+        "description": "A box with an optional label, hint and error. The whole row is the touch target. indeterminate shows a dash for a partial selection."
+      },
+      "radioGroup": {
+        "description": "One choice from a short list. Option values can be strings or numbers, and onChange receives the option's own type."
+      },
+      "chip": {
+        "description": "A pill for filters, tags and choices. It can be pressed, shown as selected, and removed. A chip without onPress is just a label."
+      },
+      "card": {
+        "description": "A bordered surface that groups content. Use bg for another color, gradient for a gradient, and bordered={false} to remove the border."
+      },
+      "icon": {
+        "description": "An Ionicons glyph with theme defaults. IconName is the type every icon prop in the kit accepts."
+      },
+      "badge": {
+        "description": "A small non-interactive label, count or dot. A badge is an indicator, so it has its own compact size scale. A count above max shows as max+."
+      },
+      "avatar": {
+        "description": "A circular picture of a person. If the image is missing or fails to load it shows the initials. The status dot is optional."
+      },
+      "dropdown": {
+        "description": "A panel that opens under, or over, a trigger. What goes inside is yours: rows, a list, a form. It flips upward when there is no room below, scrolls past maxHeight and closes on rotation. A select is a Dropdown with rows."
+      },
+      "modal": {
+        "description": "An overlay with four layouts. It adds only an optional header with a close button and an optional backdrop; everything inside is yours. Toasts show above it, and the Android back button closes it."
+      },
+      "toast": {
+        "description": "Compact toasts callable from anywhere, not only components. <ToastHost /> is mounted once in the root layout, and the global error handler uses the same toasts. Tap or swipe to dismiss; identical toasts are not shown twice."
+      }
     }
   }
 }

@@ -19,29 +19,48 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { COMPONENT_DOCS } from "@/lib/constants/dev/componentDocs";
-import {
-  CUSTOMIZE,
-  DEMO_DASHBOARD,
-  FEATURES,
-  HERO,
-  QUICK_START,
-  QUICK_START_NOTE,
-  SAFE_TO_DELETE,
-  STRUCTURE,
-  UI_GROUPS,
-  UI_KIT_INTRO,
-} from "@/lib/constants/dev/homeContent";
+import { getComponentDocs } from "@/lib/constants/dev/componentDocs";
+import { getHomeContent } from "@/lib/constants/dev/homeContent";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { palette, useTheme } from "@/theme";
 import { router } from "expo-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const LANGUAGE_STEPS = [
+  {
+    key: "setup",
+    code: "lib/i18n/languages.ts\nlib/i18n/locales/en.json\nlib/i18n/locales/ar.json",
+  },
+  {
+    key: "text",
+    code: 'const { t } = useTranslation();\nt("auth.email");\n\n// outside components\ni18n.t("errors.network");',
+  },
+  {
+    key: "add",
+    code: "npm run lang -- add fr\nnpm run lang\nnpm run lang -- remove fr",
+  },
+] as const;
 
 export default function HomeScreen() {
   const { theme, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const {
+    HERO,
+    FEATURES,
+    QUICK_START,
+    QUICK_START_NOTE,
+    STRUCTURE,
+    CUSTOMIZE,
+    DEMO_DASHBOARD,
+    SAFE_TO_DELETE,
+    UI_KIT_INTRO,
+    UI_GROUPS,
+  } = getHomeContent(t);
+  const componentDocs = getComponentDocs(t);
   const isAuthenticated = useAuthStore((s) => s.status === "authed");
 
   return (
@@ -79,7 +98,7 @@ export default function HomeScreen() {
 
       {/* ── What you get ─────────────────────────────────────── */}
       <View style={{ gap: spacing.md }}>
-        <SectionTitle title="What you get" />
+        <SectionTitle title={t("dev.home.whatYouGet")} />
         <Card style={{ gap: spacing.md }}>
           {FEATURES.map((feature) => (
             <IconRow key={feature.title} {...feature} />
@@ -89,7 +108,10 @@ export default function HomeScreen() {
 
       {/* ── Quick start ──────────────────────────────────────── */}
       <View style={{ gap: spacing.md }}>
-        <SectionTitle title="Quick start" text="From zero to a running app." />
+        <SectionTitle
+          title={t("dev.home.quickStart")}
+          text={t("dev.home.quickStartText")}
+        />
         {QUICK_START.map((step, index) => (
           <Card key={step.title} style={{ gap: spacing.sm }}>
             <View
@@ -123,13 +145,13 @@ export default function HomeScreen() {
         </Text>
         {isAuthenticated ? (
           <Button
-            title="Open the demo dashboard"
+            title={t("dev.home.openDemo")}
             rightIcon="arrow-forward"
             onPress={() => router.push("/(dashboard)/dev")}
           />
         ) : (
           <Button
-            title="Sign in to the demo"
+            title={t("dev.home.signInDemo")}
             rightIcon="arrow-forward"
             onPress={() => router.push("/(auth)/login")}
           />
@@ -139,15 +161,35 @@ export default function HomeScreen() {
       {/* ── Project structure ────────────────────────────────── */}
       <View style={{ gap: spacing.md }}>
         <SectionTitle
-          title="Project structure"
-          text="Routes stay thin; screens, components and data have their own folders."
+          title={t("dev.home.structure")}
+          text={t("dev.home.structureText")}
         />
         <CodeBlock code={STRUCTURE} />
       </View>
 
+      {/* ── Languages ────────────────────────────────────────── */}
+      <View style={{ gap: spacing.md }}>
+        <SectionTitle
+          title={t("dev.home.languages.title")}
+          text={t("dev.home.languages.intro")}
+        />
+        {LANGUAGE_STEPS.map(({ key, code }) => (
+          <Card key={key} style={{ gap: spacing.sm }}>
+            <Text medium>{t(`dev.home.languages.${key}Title`)}</Text>
+            <Text size="sm" dim>
+              {t(`dev.home.languages.${key}`)}
+            </Text>
+            <CodeBlock code={code} />
+          </Card>
+        ))}
+        <Text size="xs" dim>
+          {t("dev.home.languages.rtl")}
+        </Text>
+      </View>
+
       {/* ── Make it yours ────────────────────────────────────── */}
       <View style={{ gap: spacing.md }}>
-        <SectionTitle title="Make it yours" />
+        <SectionTitle title={t("dev.home.makeItYours")} />
         <Card style={{ gap: spacing.md }}>
           {CUSTOMIZE.map((item) => (
             <IconRow key={item.title} {...item} />
@@ -176,7 +218,7 @@ export default function HomeScreen() {
 
       {/* ── UI kit ───────────────────────────────────────────── */}
       <View style={{ gap: spacing.lg }}>
-        <SectionTitle title="UI kit" text={UI_KIT_INTRO} />
+        <SectionTitle title={t("dev.home.uiKit")} text={UI_KIT_INTRO} />
         {UI_GROUPS.map((group, groupIndex) => (
           <View key={group.key} style={{ gap: spacing.sm }}>
             <View>
@@ -187,8 +229,9 @@ export default function HomeScreen() {
                 {group.text}
               </Text>
             </View>
-            {COMPONENT_DOCS.filter((doc) => doc.group === group.key).map(
-              (doc, index) => {
+            {componentDocs
+              .filter((doc) => doc.group === group.key)
+              .map((doc, index) => {
                 const Demo = COMPONENT_DEMOS[doc.id];
                 return (
                   <DocSection
@@ -199,8 +242,7 @@ export default function HomeScreen() {
                     {Demo ? <Demo /> : null}
                   </DocSection>
                 );
-              },
-            )}
+              })}
           </View>
         ))}
       </View>
