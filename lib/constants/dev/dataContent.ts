@@ -385,6 +385,19 @@ export const DATA_GROUPS: DataGroup[] = [
         ].join("\n"),
         file: "lib/cache/persist.ts, lib/queryClient.ts",
       },
+      {
+        id: "language",
+        title: "Languages and the server",
+        summary: "The server answers in the app language",
+        text: "Every request carries an Accept-Language header with the app language, so a backend that supports it returns validation and success messages in that language. When the user changes the language, all queries are refetched, so no saved message stays in the old one.",
+        points: [
+          "A message sent by the server is shown as is: the template does not translate it.",
+          "The text of the app itself lives in lib/i18n/locales. Pick the language from the menu panel.",
+          "Add or remove a language with npm run lang -- add fr or remove fr. It updates lib/i18n/languages.ts, the locale file and app.json together.",
+          "Switching between a left-to-right and a right-to-left language restarts the app on iOS and Android.",
+        ],
+        file: "api/client.ts, lib/queryClient.ts, lib/i18n/index.ts",
+      },
     ],
   },
   // ─────────────────────────────────────────────────────────────

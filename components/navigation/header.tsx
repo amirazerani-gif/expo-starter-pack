@@ -17,13 +17,14 @@
  *          router has history to go back to.
  */
 import { Avatar } from "@/components/ui/avatar";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useIsOffline } from "@/hooks/core/useIsOffline";
 import { useMe } from "@/hooks/resources/dev/User.r";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useCanGoBack } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -36,6 +37,7 @@ type AppHeaderProps = {
 
 export function AppHeader({ title, back }: AppHeaderProps) {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const offline = useIsOffline();
   const isAuthenticated = useAuthStore((s) => s.status === "authed");
@@ -66,9 +68,9 @@ export function AppHeader({ title, back }: AppHeaderProps) {
             onPress={() => router.back()}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t("common.goBack")}
           >
-            <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
+            <Icon name="arrow-back" size={22} color={theme.textPrimary} />
           </Pressable>
         )}
 
@@ -81,7 +83,7 @@ export function AppHeader({ title, back }: AppHeaderProps) {
             onPress={() => router.push("/(dashboard)/dev")}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Open dashboard"
+            accessibilityLabel={t("nav.openDashboard")}
           >
             <Avatar name={me?.name} size={32} />
           </Pressable>
@@ -99,7 +101,7 @@ export function AppHeader({ title, back }: AppHeaderProps) {
             }}
           >
             <Text size="sm" medium>
-              Sign in
+              {t("common.signIn")}
             </Text>
           </Pressable>
         )}

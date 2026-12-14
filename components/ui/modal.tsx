@@ -19,7 +19,9 @@
  *                            fullscreen never has one)
  *           closeOnBackdropPress (default true). The Android back button
  *                            always calls onClose.
- *           drawerSide       left (default) | right   (drawer only)
+ *           drawerSide       left (default) | right   (drawer only; the start
+ *                            or end edge, so "left" opens on the right in a
+ *                            right-to-left layout)
  *           drawerWidth      percent of the screen width, 10 to 100
  *                            (default 80; drawer only)
  *           contentPadding   padding around children (default spacing.md)
@@ -31,8 +33,10 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { ToastHost } from "@/components/ui/toast";
 import { usePresence } from "@/hooks/core/usePresence";
+import { isRtlLayout } from "@/lib/i18n/direction";
 import { OVERLAY_COLOR, useTheme } from "@/theme";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   Animated,
   KeyboardAvoidingView,
@@ -79,6 +83,7 @@ export function Modal({
   children,
 }: ModalProps) {
   const { theme, radius, spacing } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const { mounted, progress } = usePresence(
@@ -124,8 +129,12 @@ export function Modal({
                 {
                   translateX: progress.interpolate({
                     inputRange: [0, 1],
+                    // The drawer sits at the start edge, so it slides in from
+                    // the right in a right-to-left layout.
                     outputRange: [
-                      drawerSide === "left" ? -drawerPx : drawerPx,
+                      (drawerSide === "left") !== isRtlLayout()
+                        ? -drawerPx
+                        : drawerPx,
                       0,
                     ],
                   }),
@@ -251,7 +260,7 @@ export function Modal({
                   onPress={onClose}
                   hitSlop={12}
                   accessibilityRole="button"
-                  accessibilityLabel="Close"
+                  accessibilityLabel={t("common.close")}
                 >
                   <Icon name="close" size={22} color={theme.textSecondary} />
                 </Pressable>

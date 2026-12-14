@@ -40,7 +40,14 @@
       "expo-web-browser",
       "expo-font",
       "expo-status-bar",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "supportedLocales": ["en", "ar"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

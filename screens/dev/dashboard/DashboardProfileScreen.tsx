@@ -20,11 +20,13 @@ import { toast } from "@/components/ui/toast";
 import { useMe, useUpdateMe } from "@/hooks/resources/dev/User.r";
 import { useTheme } from "@/theme";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardProfileScreen() {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { data: me, isLoading } = useMe();
   const { mutate, isPending, error } = useUpdateMe();
@@ -80,16 +82,16 @@ export default function DashboardProfileScreen() {
     >
       <Card style={{ gap: spacing.md }}>
         <Text size="lg" semibold>
-          Edit profile
+          {t("dev.profile.edit")}
         </Text>
         <Input
-          label="Name"
+          label={t("dev.profile.name")}
           value={name}
           onChangeText={setName}
           error={fields.name}
         />
         <Input
-          label="Email"
+          label={t("dev.profile.email")}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -102,13 +104,13 @@ export default function DashboardProfileScreen() {
           </Text>
         ) : null}
         <Button
-          title="Save changes"
+          title={t("dev.profile.save")}
           loading={isPending}
           disabled={!changed}
           onPress={save}
         />
         <Button
-          title="Save and force a 422 (mock only)"
+          title={t("dev.profile.saveForced422")}
           variant="outline"
           disabled={isPending}
           onPress={saveForced422}

@@ -15,11 +15,13 @@ import { useLogout } from "@/hooks/resources/dev/Auth.r";
 import { useMe } from "@/hooks/resources/dev/User.r";
 import { useTheme } from "@/theme";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardHomeScreen() {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { data: me, isLoading } = useMe();
   const { mutate: logout, isPending } = useLogout();
@@ -54,7 +56,7 @@ export default function DashboardHomeScreen() {
           </View>
         )}
         <Text size="xs" dim>
-          Server state from useMe(): hooks/resources/dev/User.r.ts
+          {t("dev.dashboard.meSource")}
         </Text>
       </Card>
 
@@ -62,13 +64,13 @@ export default function DashboardHomeScreen() {
 
       <Card style={{ gap: spacing.sm }}>
         <Text size="lg" semibold>
-          Items
+          {t("dev.dashboard.itemsTitle")}
         </Text>
         <Text size="sm" dim>
-          An infinite list, create in a modal, delete with a confirmation.
+          {t("dev.dashboard.itemsText")}
         </Text>
         <Button
-          title="Open items"
+          title={t("dev.dashboard.openItems")}
           rightIcon="arrow-forward"
           onPress={() => router.push("/(dashboard)/dev/items")}
         />
@@ -79,13 +81,13 @@ export default function DashboardHomeScreen() {
 
       <Card style={{ gap: spacing.sm }}>
         <Text size="lg" semibold>
-          Profile
+          {t("dev.dashboard.profileTitle")}
         </Text>
         <Text size="sm" dim>
-          A form with inline validation errors.
+          {t("dev.dashboard.profileText")}
         </Text>
         <Button
-          title="Open profile"
+          title={t("dev.dashboard.openProfile")}
           rightIcon="arrow-forward"
           onPress={() => router.push("/(dashboard)/dev/profile")}
         />
@@ -96,14 +98,13 @@ export default function DashboardHomeScreen() {
 
       <Card style={{ gap: spacing.sm }}>
         <Text size="lg" semibold>
-          Session
+          {t("dev.dashboard.sessionTitle")}
         </Text>
         <Text size="sm" dim>
-          Signing out clears the session. The dashboard guard then returns you
-          to the login screen.
+          {t("dev.dashboard.sessionText")}
         </Text>
         <Button
-          title="Sign out"
+          title={t("common.signOut")}
           variant="outline"
           loading={isPending}
           onPress={() => logout()}
@@ -114,8 +115,7 @@ export default function DashboardHomeScreen() {
       </Card>
 
       <Text size="xs" dim>
-        The mock backend stores nothing, so created, edited or deleted data is
-        not kept. Watch the requests in the Prism terminal.
+        {t("dev.dashboard.mockNote")}
       </Text>
     </ScrollView>
   );

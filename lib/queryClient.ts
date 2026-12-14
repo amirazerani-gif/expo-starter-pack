@@ -21,6 +21,7 @@
  */
 import { isApiError } from "@/api/errors";
 import { CACHE_MAX_AGE, wipeCache } from "@/lib/cache/persist";
+import i18n from "@/lib/i18n";
 import { useErrorStore } from "@/stores/core/error.store";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import NetInfo from "@react-native-community/netinfo";
@@ -122,6 +123,13 @@ export const queryClient = new QueryClient({
  * Call it from anywhere, for example behind a "Clear cache" button.
  */
 export const clearCache = () => wipeCache(queryClient);
+
+// ─── Language change ──────────────────────────────────────────
+// The API answers in the language sent in Accept-Language, so data fetched in
+// the old language (messages, translated labels) is refetched in the new one.
+i18n.on("languageChanged", () => {
+  void queryClient.invalidateQueries();
+});
 
 // ─── Sign-out cleanup ─────────────────────────────────────────
 // Whatever ends the session (logout, 401, account deletion), in-flight

@@ -18,6 +18,7 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **Resource hooks.** One file per API resource in `hooks/resources/`. Screens call hooks and render.
 - **Caching built in.** TanStack Query handles caching, expiry, refetch on focus and reconnect, retries and pagination.
 - **Works offline.** While the device is offline the app stays usable: requests pause instead of failing, screens keep their saved data, and a warning strip above the header says so. See [Offline Mode](#offline-mode).
+- **Multiple languages.** English and Arabic ship (left-to-right and right-to-left), with a language picker in the menu, the device language as the default, typed translation keys, and one command to add or remove a language. See [Languages](#languages).
 - **Persisted cache.** The cache is saved to disk and restored at launch, so screens show their last data instantly after the app is closed and opened again. It is wiped on sign-out and can be cleared from code. See [Persisted Cache](#persisted-cache).
 - **Auth.** A small Zustand store owns the token (persisted in SecureStore). A route guard protects the `(dashboard)` group, and an expired token signs the user out automatically.
 - **Global error handling.** One `ApiError` type, one error store and toasts, with per-request flags for screens that show errors inline.
@@ -300,6 +301,71 @@ const offline = useIsOffline(); // true while offline
 
 The banner covers the status-bar area itself, and `AppHeader` drops its own top inset while the banner shows (it reads `useIsOffline()`), so the area is padded once. A screen that adds its own top inset should do the same.
 
+## Languages
+
+The app is translated with `i18next`, and the language can be switched inside the app. English and Arabic ship, so both a left-to-right and a right-to-left language are exercised.
+
+**Which language is used**, in order: the language the user picked in the app (saved on the device), then the device language if the app ships it, then English. The picker is in the menu panel (`components/navigation/languageSwitcher.tsx`), so guests can reach it. "Device language" in the picker follows the phone again, including after the user changes the phone's language and returns to the app.
+
+**Managing languages.** Languages are configured in one file, `lib/i18n/languages.ts`: for each one its code, its name written in itself, whether it is right to left, and its locale file. The `lang` command edits it and keeps the other two places that must agree in step:
+
+```
+npm run lang                       list the languages and check they agree
+npm run lang -- add fr             add French
+npm run lang -- add ckb --rtl      add one, forcing the direction
+npm run lang -- add xx --name "Name in its own language"
+npm run lang -- remove fr          remove it (--keep-file keeps the locale file)
+```
+
+`add` creates `lib/i18n/locales/fr.json` as a copy of `en.json` (translate the values, keep the keys and the `{{placeholders}}`), adds the entry to `languages.ts` and the code to `supportedLocales` of the `expo-localization` plugin in `app.json`. The direction defaults to right to left for Arabic, Hebrew, Persian, Urdu and similar. English is the source language and the fallback: it types every key and cannot be removed. A regional variant such as `pt-BR` uses the plain code (`pt`), because the app matches the device's language. After adding or removing a language, rebuild the native app, because `supportedLocales` is native configuration.
+
+`npm run check` has a `languages` check that fails when the list, the locale files and `app.json` disagree: a missing locale file, a key missing from a locale, a `{{placeholder}}` that differs from English, or a code missing from (or extra in) `supportedLocales`. Editing the files by hand still works; the check catches a forgotten step.
+
+**Text goes through `t()`.** Never write user-facing text in a component:
+
+```tsx
+import { useTranslation } from "react-i18next";
+
+const { t } = useTranslation();
+<Button title={t("common.signIn")} />
+<Text>{t("items.deleteConfirm", { title: item.title })}</Text>
+```
+
+Outside a component (a store, a util), use the instance: `import i18n from "@/lib/i18n"` then `i18n.t("errors.network")`.
+
+The text lives in `lib/i18n/locales/en.json`, `ar.json` and so on. Keys are typed from `en.json`, so a typo is a compile error and keys autocomplete. Every other locale must contain the same keys: a missing one is a compile error too.
+
+| I want to... | Do this |
+|---|---|
+| Add a piece of text | Add the key to `en.json` and to every other locale file, then use `t("group.key")` |
+| Insert a value | `"hello": "Hello {{name}}"` and `t("hello", { name })` |
+| Use plurals | `"item_one": "{{count}} item"`, `"item_other": "{{count}} items"` and `t("item", { count })` (Arabic needs `_zero`, `_one`, `_two`, `_few`, `_many` and `_other`) |
+| Add a language | `npm run lang -- add fr`, then translate `lib/i18n/locales/fr.json` (see below) |
+| Remove a language | `npm run lang -- remove fr` |
+| See the languages | `npm run lang` |
+| Switch language from code | `setLanguage("ar")` or `setLanguage("system")` from `@/lib/i18n`, or `useLanguage()` |
+| Read the current language | `const { language, isRtl } = useLanguage()` from `@/hooks/core/useLanguage` |
+| Format a date or number | `new Intl.DateTimeFormat(language).format(date)` and `new Intl.NumberFormat(language).format(n)` |
+
+**Right-to-left.** On iOS and Android, rows, text alignment, margins and `left` / `right` styles flip by themselves in a right-to-left language, so write layouts normally (on the web, rows and text flip, but a physical `left` / `right` does not). Three things do not flip by themselves, and the template already handles them:
+
+- icons that point left or right (`arrow-back`, `chevron-forward`, ...) are mirrored by `Icon`
+- a position measured on screen (the dropdown panel) uses the opposite edge, via `isRtlLayout()`
+- a slide animation along the x axis (the drawer modal) reverses, via `isRtlLayout()`
+
+Do the same in your own code: any physical coordinate or `translateX` needs `isRtlLayout()` from `@/lib/i18n/direction`.
+
+On iOS and Android the layout direction is fixed when the app starts, so switching between a left-to-right and a right-to-left language **restarts the app**. Switching between two languages of the same direction is instant. On the web the direction changes immediately.
+
+**The server.** Every request sends `Accept-Language` with the app language, so a backend that supports it (Laravel does, with a locale middleware) answers validation and success messages in that language. Queries are refetched when the language changes, so cached messages never stay in the old one. A `message` sent by the server is shown as is.
+
+**Good to know**
+
+- `expo-localization` is a native module: rebuild the development build after pulling this (`npx expo run:android`, `npx expo run:ios` or a new EAS build).
+- The default font, Poppins, has no Arabic letters, so Arabic text falls back to the system font. To use an Arabic font, add it in `theme/typography.ts`.
+- The in-app guide (Home and Data tabs), the component docs and the cache panel are developer documentation and stay in English. The sign-in screen, navigation, errors, offline banner and the demo dashboard are translated.
+- `npm run strip-example` removes the demo screens but leaves their keys (`dashboard`, `items`, `profile`) in the locale files. Delete them by hand.
+
 ## Project Structure
 
 ```
@@ -312,7 +378,7 @@ screens/
   dev/                     Home, Data and demo dashboard screens (example only)
 components/
   ui/                      The UI kit
-  navigation/              Tab bar, header, drawer content, offline banner
+  navigation/              Tab bar, header, drawer content, offline banner, language switcher
   dev/                     Building blocks and live demos for the guide (example only)
 theme/                     Tokens, size scale, typography, useTheme()
 api/
@@ -323,13 +389,14 @@ api/
   types.ts                 JsonBody / ResData / ResItem type helpers
   schema.d.ts              GENERATED from the OpenAPI spec (do not edit)
 hooks/
-  core/                    Prebuilt hooks (ErrorToastListener, usePresence, useIsOffline)
+  core/                    Prebuilt hooks (ErrorToastListener, usePresence, useIsOffline, useLanguage)
   resources/dev|prod/      One file per API resource (*.r.ts)
 stores/
   core/                    Error store
   dev|prod/                Auth store
 lib/
   cache/                   The saved query cache: persister, storage, clearing
+  i18n/                    Translations: languages, locale files, direction, switching
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
 openapi/openapi.yaml       Demo contract served by the mock
@@ -369,6 +436,7 @@ Props, signatures and live examples for every component are on the Home tab, and
 | `npm run check` | Type-check, environment, lint and `expo-doctor` in one report (see above) |
 | `npm run check:env` | Validate the `EXPO_PUBLIC_*` variables |
 | `npm run env:off`, `env:on`, `env:status` | Turn the environment validation off or on, or show its state |
+| `npm run lang` | List the app languages, check them, or `-- add fr` / `-- remove fr` (see [Languages](#languages)) |
 | `npm run strip-example` | Remove the example app (see above) |
 | `npm run cli` | List the script commands |
 | `npx tsc --noEmit` | The type-check alone |
@@ -385,6 +453,7 @@ Everything in `scripts/` is plain Node (`.mjs`, no dependencies) behind one entr
 | `zustand` | App and UI state only (auth token, error, toasts) |
 | `expo-secure-store` | Token storage |
 | `react-hook-form`, `zod`, `@hookform/resolvers` | Form state and validation |
+| `i18next`, `react-i18next`, `expo-localization` | Translations, the language switcher and the device language |
 | `@react-native-community/netinfo` | Connectivity for the offline screen and query pausing |
 | `react-native-size-matters` | Responsive scaling |
 | `expo-linear-gradient` | Gradient buttons and cards |

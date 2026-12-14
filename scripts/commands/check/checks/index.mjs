@@ -10,7 +10,8 @@
  */
 import doctor from "./doctor.mjs";
 import env from "./env.mjs";
+import languages from "./languages.mjs";
 import lint from "./lint.mjs";
 import tsc from "./tsc.mjs";
 
-export const CHECKS = [tsc, env, lint, doctor];
+export const CHECKS = [tsc, env, languages, lint, doctor];

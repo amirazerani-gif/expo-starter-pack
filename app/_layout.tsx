@@ -19,9 +19,11 @@
  * To add a global provider, wrap it inside RootLayoutNav. Register new
  * top-level route groups as <Stack.Screen /> entries below.
  */
+import "@/lib/i18n";
 import { OfflineBanner } from "@/components/navigation/offlineBanner";
 import { ToastHost } from "@/components/ui/toast";
 import { ErrorToastListener } from "@/hooks/core/useErrorListener";
+import { useSystemLanguageSync } from "@/hooks/core/useLanguage";
 import { persistOptions } from "@/lib/cache/persist";
 import { queryClient, useAppFocus } from "@/lib/queryClient";
 import { useAuthStore } from "@/stores/dev/auth.store";
@@ -77,6 +79,7 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   useAppFocus();
+  useSystemLanguageSync();
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

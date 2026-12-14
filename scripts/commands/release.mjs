@@ -93,6 +93,8 @@ const REQUIRED_IN_PACKAGE = [
   "scripts/commands/env/index.mjs",
   "scripts/commands/env/schema.mjs",
   "scripts/commands/gen-api.mjs",
+  "scripts/commands/lang/index.mjs",
+  "scripts/commands/lang/config.mjs",
 ];
 const FORBIDDEN_IN_PACKAGE = [
   /^\.env$/,

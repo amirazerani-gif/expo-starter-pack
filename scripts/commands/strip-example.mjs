@@ -14,6 +14,7 @@
  *   deletes   screens/dev, components/dev, lib/constants/dev,
  *             app/(dashboard)/dev, app/(tabs)/data.tsx, and every resource
  *             in hooks/resources that nothing imports any more
+ *   removes   the "dev" key from every locale file in lib/i18n/locales
  *   creates   a Hello world Home screen and a Hello dashboard screen
  *   rewrites  the Data tab out of app/(tabs)/_layout.tsx, and the
  *             /(dashboard)/dev group name to /(dashboard)/user everywhere
@@ -341,7 +342,15 @@ function buildPlan(files) {
     }
   }
 
-  // 5b. Anything else still named after the old group.
+  // Example-only translations live under the "dev" key of every locale file.
+  for (const [p, content] of [...state]) {
+    if (!/^lib\/i18n\/locales\/[^/]+\.json$/.test(p)) continue;
+    const locale = JSON.parse(content);
+    if (!("dev" in locale)) continue;
+    delete locale.dev;
+    setContent(p, `${JSON.stringify(locale, null, 2)}\n`);
+  }
+
   // 6. Resources nothing imports any more.
   const { reachable, importers } = reachability(state);
   const unusedResources = [...state.keys()].filter(

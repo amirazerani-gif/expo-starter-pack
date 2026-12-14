@@ -30,6 +30,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { typography, useTheme } from "@/theme";
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Animated, Easing, PanResponder, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
@@ -166,6 +167,7 @@ const SWIPE_DISTANCE = 80;
 
 function ToastItem({ item }: { item: ToastEntry }) {
   const { theme, radius, spacing } = useTheme();
+  const { t } = useTranslation();
   const progress = useRef(new Animated.Value(0)).current; // enter and exit
   const life = useRef(new Animated.Value(1)).current; // time left
   const pan = useRef(new Animated.Value(0)).current; // sideways swipe
@@ -316,7 +318,7 @@ function ToastItem({ item }: { item: ToastEntry }) {
                   onPress={dismiss}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel="Dismiss"
+                  accessibilityLabel={t("common.dismiss")}
                 >
                   <Icon name="close" size={16} color={theme.textTertiary} />
                 </Pressable>

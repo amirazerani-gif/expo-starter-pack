@@ -15,11 +15,13 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useIsOffline } from "@/hooks/core/useIsOffline";
 import { palette, useTheme } from "@/theme";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export function OfflineBanner() {
   const offline = useIsOffline();
+  const { t } = useTranslation();
   const { theme, spacing } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -42,7 +44,7 @@ export function OfflineBanner() {
       >
         <Icon name="cloud-offline-outline" size={18} color={palette.black} />
         <Text size="sm" medium style={{ flex: 1, color: palette.black }}>
-          You are offline. New data is not available until you reconnect.
+          {t("offline.banner")}
         </Text>
       </View>
     </View>

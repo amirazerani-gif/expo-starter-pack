@@ -29,6 +29,7 @@
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePresence } from "@/hooks/core/usePresence";
+import { isRtlLayout } from "@/lib/i18n/direction";
 import {
   CONTROL_BORDER,
   controlMetrics,
@@ -185,8 +186,15 @@ export function Dropdown({
     const h = box?.h ?? natural;
     const preferredLeft =
       align === "right" ? anchor.x + anchor.width - w : anchor.x;
+    const left = clamp(
+      preferredLeft,
+      MARGIN,
+      Math.max(MARGIN, win.width - MARGIN - w),
+    );
+    // `left` and `right` swap in a right-to-left layout, but the anchor is
+    // measured in screen coordinates, so use the opposite edge there.
     position = {
-      left: clamp(preferredLeft, MARGIN, Math.max(MARGIN, win.width - MARGIN - w)),
+      ...(isRtlLayout() ? { right: win.width - left - w } : { left }),
       top: below ? anchor.y + anchor.height + GAP : anchor.y - GAP - h,
     };
   }

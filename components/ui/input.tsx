@@ -23,6 +23,7 @@ import {
   type ControlSize,
 } from "@/theme";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Pressable,
   TextInput,
@@ -68,6 +69,7 @@ export const Input = React.forwardRef<TextInputRef, InputProps>(function Input(
   ref,
 ) {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const m = controlMetrics(size);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -127,7 +129,9 @@ export const Input = React.forwardRef<TextInputRef, InputProps>(function Input(
             onPress={() => setHidden((h) => !h)}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={hidden ? "Show password" : "Hide password"}
+            accessibilityLabel={
+              hidden ? t("common.showPassword") : t("common.hidePassword")
+            }
           >
             <Icon
               name={hidden ? "eye-off-outline" : "eye-outline"}

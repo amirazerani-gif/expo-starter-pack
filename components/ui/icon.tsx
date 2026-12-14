@@ -4,7 +4,12 @@
  * component that takes an icon prop (Button, Input, ...).
  *
  *   <Icon name="mail-outline" size={18} />
+ *
+ * Icons that point left or right (arrow-back, chevron-forward, ...) are
+ * mirrored in right-to-left layouts, so "forward" always points the way the
+ * user reads.
  */
+import { isRtlLayout } from "@/lib/i18n/direction";
 import { useTheme } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
@@ -18,7 +23,17 @@ type IconProps = {
   color?: string;
 };
 
+const DIRECTIONAL = /(^|-)(back|forward)(-|$)/;
+
 export function Icon({ name, size = 18, color }: IconProps) {
   const { theme } = useTheme();
-  return <Ionicons name={name} size={size} color={color ?? theme.textPrimary} />;
+  const mirrored = DIRECTIONAL.test(name) && isRtlLayout();
+  return (
+    <Ionicons
+      name={name}
+      size={size}
+      color={color ?? theme.textPrimary}
+      style={mirrored ? { transform: [{ scaleX: -1 }] } : undefined}
+    />
+  );
 }

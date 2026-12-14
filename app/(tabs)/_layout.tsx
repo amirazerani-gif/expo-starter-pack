@@ -10,8 +10,10 @@ import { AppHeader } from "@/components/navigation/header";
 import { AppTabBar } from "@/components/navigation/tabbar";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 export default function TabLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       tabBar={(props) => <AppTabBar {...props} />}
@@ -24,7 +26,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "App",
+          title: t("nav.app"),
           tabBarIcon: ({ color }) => (
             <Ionicons
               name="home-outline"
@@ -37,7 +39,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="data"
         options={{
-          title: "Data",
+          title: t("dev.nav.data"),
           tabBarIcon: ({ color }) => (
             <Ionicons
               name="server-outline"

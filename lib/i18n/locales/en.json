@@ -1,0 +1,117 @@
+{
+  "common": {
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "signOut": "Sign out",
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "goBack": "Go back",
+    "menu": "Menu",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "language": {
+    "title": "Language",
+    "system": "Device language"
+  },
+  "offline": {
+    "banner": "You are offline. New data is not available until you reconnect."
+  },
+  "auth": {
+    "email": "Email",
+    "emailPlaceholder": "name@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Your password"
+  },
+  "nav": {
+    "app": "App",
+    "dashboard": "Dashboard",
+    "openDashboard": "Open dashboard",
+    "guest": "You're browsing as a guest.",
+    "signedIn": "Signed in"
+  },
+  "errors": {
+    "validationTitle": "Validation error",
+    "validation": "Validation failed.",
+    "authTitle": "Session expired",
+    "auth": "Session expired. Please log in again.",
+    "forbiddenTitle": "Access denied",
+    "forbidden": "You do not have permission.",
+    "notFoundTitle": "Not found",
+    "notFound": "Resource not found.",
+    "serverTitle": "Server error",
+    "server": "A server error occurred. Please try again later.",
+    "networkTitle": "Network error",
+    "network": "Network error. Please check your connection.",
+    "unknownTitle": "Something went wrong",
+    "unknown": "Something went wrong.",
+    "unexpected": "An unexpected error occurred."
+  },
+  "notFound": {
+    "title": "Oops!",
+    "message": "This screen doesn't exist.",
+    "home": "Go to home screen!"
+  },
+  "dev": {
+    "dashboard": {
+      "itemsTitle": "Items",
+      "itemsText": "An infinite list, create in a modal, delete with a confirmation.",
+      "openItems": "Open items",
+      "profileTitle": "Profile",
+      "profileText": "A form with inline validation errors.",
+      "openProfile": "Open profile",
+      "sessionTitle": "Session",
+      "sessionText": "Signing out clears the session. The dashboard guard then returns you to the login screen.",
+      "meSource": "Server state from useMe(): hooks/resources/dev/User.r.ts",
+      "mockNote": "The mock backend stores nothing, so created, edited or deleted data is not kept. Watch the requests in the Prism terminal."
+    },
+    "items": {
+      "new": "New item",
+      "empty": "No items yet.",
+      "offline": "Offline. Items load when the connection returns.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Item title",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Optional",
+      "deleteTitle": "Delete item",
+      "deleteConfirm": "Delete \"{{title}}\"? This cannot be undone.",
+      "source": "List: useItems() in hooks/resources/dev/Items.r.ts. Create and delete: useCreateItem() and useDeleteItem() in the same file."
+    },
+    "profile": {
+      "edit": "Edit profile",
+      "name": "Name",
+      "email": "Email",
+      "save": "Save changes",
+      "saveForced422": "Save and force a 422 (mock only)"
+    },
+    "nav": {
+      "data": "Data",
+      "items": "Items",
+      "profile": "Profile"
+    },
+    "cache": {
+      "title": "Cache",
+      "empty": "The cache is empty. Open Items to fill it.",
+      "clear": "Clear cache",
+      "reload": "Reload app",
+      "cleared": "Cache cleared",
+      "clearFailed": "Could not delete the saved cache",
+      "inMemory": "{{total}} in memory",
+      "saved": "{{total}} on disk · {{size}}",
+      "nothingSaved": "nothing on disk",
+      "savedAt": "saved {{age}}",
+      "neverSaved": "never saved",
+      "memoryOnlyOptOut": "memory only (persist: false)",
+      "memoryOnly": "memory only",
+      "onDisk": "on disk",
+      "saving": "saving…",
+      "noData": "no data",
+      "seconds": "{{n}}s ago",
+      "minutes": "{{n}}m ago",
+      "hours": "{{n}}h ago"
+    }
+  }
+}

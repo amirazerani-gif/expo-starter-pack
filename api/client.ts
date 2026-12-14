@@ -5,6 +5,8 @@
  *
  * Every request passes through the middleware below, which:
  *  - attaches the bearer token from the auth store
+ *  - sends Accept-Language with the app language, so the server can answer
+ *    in it (validation messages, success messages)
  *  - logs failures and throws an ApiError for any non-2xx response
  *  - ends the session when an authenticated request returns 401
  * Because failures throw, callers never branch on an `error` field: call the
@@ -20,6 +22,7 @@
  * When you add a production auth store (stores/prod/auth.store.ts), update
  * the useAuthStore import below.
  */
+import i18n from "@/lib/i18n";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import createClient, { type Middleware } from "openapi-fetch";
 import { ApiError, type ErrorBody } from "./errors";
@@ -41,6 +44,7 @@ const middleware: Middleware = {
   onRequest({ request }) {
     const token = useAuthStore.getState().token;
     if (token) request.headers.set("Authorization", `Bearer ${token}`);
+    request.headers.set("Accept-Language", i18n.language);
     return request;
   },
 

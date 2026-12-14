@@ -35,6 +35,11 @@ const COMMANDS = [
     summary: "Regenerate api/schema.d.ts from the OpenAPI spec",
   },
   {
+    name: "lang",
+    file: "./commands/lang/index.mjs",
+    summary: "List, add or remove the app languages, keeping app.json in step",
+  },
+  {
     name: "strip-example",
     file: "./commands/strip-example.mjs",
     summary: "Remove the example app; keep the UI kit, auth and data layer",

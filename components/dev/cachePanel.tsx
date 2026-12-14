@@ -7,7 +7,7 @@
  * components/dev.
  *
  * Try it:
- *  - open Items: its row appears, and "on disk" follows about a second later
+ *  - open Items: its row appears, and t("dev.cache.onDisk") follows about a second later
  *  - tap Reload app: the rows are back at once, before any screen asks for
  *    data. That is the restore from disk.
  *  - tap Clear cache: the rows and the saved copy are gone.
@@ -23,7 +23,9 @@ import { getCacheInfo, type CacheInfo } from "@/lib/cache/persist";
 import { clearCache, queryClient } from "@/lib/queryClient";
 import { darkTheme, useTheme } from "@/theme";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { DevSettings, Platform, ScrollView, View } from "react-native";
+import type { TFunction } from "i18next";
 import { verticalScale } from "react-native-size-matters";
 
 /** How often the ages and the saved copy are re-read, in milliseconds. */
@@ -120,24 +122,25 @@ function formatSize(characters: number) {
     : `${(characters / 1024).toFixed(1)} KB`;
 }
 
-function formatAge(timestamp: number) {
+function formatAge(t: TFunction, timestamp: number) {
   const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 60) return t("dev.cache.seconds", { n: seconds });
+  if (seconds < 3600) return t("dev.cache.minutes", { n: Math.floor(seconds / 60) });
+  return t("dev.cache.hours", { n: Math.floor(seconds / 3600) });
 }
 
 /** Where a query's data is right now. */
-function diskText(entry: Entry, info: CacheInfo | null) {
-  if (!entry.persists) return "memory only (persist: false)";
+function diskText(t: TFunction, entry: Entry, info: CacheInfo | null) {
+  if (!entry.persists) return t("dev.cache.memoryOnlyOptOut");
   if (info?.savedHashes.includes(entry.hash)) return "on disk";
-  return entry.updatedAt > 0 ? "saving…" : "memory only";
+  return entry.updatedAt > 0 ? t("dev.cache.saving") : t("dev.cache.memoryOnly");
 }
 
 // ─── The panel ────────────────────────────────────────────────
 
 export function CachePanel() {
   const { theme, radius, spacing } = useTheme();
+  const { t } = useTranslation();
   const [entries, setEntries] = useState(readEntries);
   const [info, setInfo] = useState<CacheInfo | null>(null);
   const [clearing, setClearing] = useState(false);
@@ -169,9 +172,9 @@ export function CachePanel() {
     setClearing(true);
     try {
       await clearCache();
-      toast.success("Cache cleared");
+      toast.success(t("dev.cache.cleared"));
     } catch {
-      toast.error("Could not delete the saved cache");
+      toast.error(t("dev.cache.clearFailed"));
     } finally {
       setClearing(false);
       setEntries(readEntries());
@@ -180,17 +183,20 @@ export function CachePanel() {
   };
 
   const stats = [
-    `${entries.length} in memory`,
+    t("dev.cache.inMemory", { total: entries.length }),
     info?.saved
-      ? `${info.savedQueries} on disk · ${formatSize(info.savedSize)}`
-      : "nothing on disk",
-    info?.savedAt ? `saved ${formatAge(info.savedAt)}` : "never saved",
+      ? t("dev.cache.saved", {
+          total: info.savedQueries,
+          size: formatSize(info.savedSize),
+        })
+      : t("dev.cache.nothingSaved"),
+    info?.savedAt ? t("dev.cache.savedAt", { age: formatAge(t, info.savedAt) }) : t("dev.cache.neverSaved"),
   ].join(" · ");
 
   return (
     <Card style={{ gap: spacing.sm }}>
       <Text size="lg" semibold>
-        Cache
+        {t("dev.cache.title")}
       </Text>
 
       <View
@@ -212,7 +218,7 @@ export function CachePanel() {
               size="xs"
               style={{ fontFamily: MONO, color: darkTheme.textSecondary }}
             >
-              The cache is empty. Open Items to fill it.
+              {t("dev.cache.empty")}
             </Text>
           ) : (
             entries.map((entry) => (
@@ -239,10 +245,10 @@ export function CachePanel() {
                     style={{ fontFamily: MONO, color: darkTheme.textSecondary }}
                   >
                     {entry.updatedAt > 0
-                      ? formatAge(entry.updatedAt)
-                      : "no data"}
+                      ? formatAge(t, entry.updatedAt)
+                      : t("dev.cache.noData")}
                     {" · "}
-                    {diskText(entry, info)}
+                    {diskText(t, entry, info)}
                   </Text>
                 </View>
                 <Badge
@@ -263,7 +269,7 @@ export function CachePanel() {
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <View style={{ flex: 1 }}>
           <Button
-            title="Clear cache"
+            title={t("dev.cache.clear")}
             size="sm"
             variant="gradient"
             gradientColors={[theme.error, theme.error]}
@@ -275,7 +281,7 @@ export function CachePanel() {
         {CAN_RELOAD ? (
           <View style={{ flex: 1 }}>
             <Button
-              title="Reload app"
+              title={t("dev.cache.reload")}
               size="sm"
               variant="outline"
               leftIcon="refresh"

@@ -20,10 +20,12 @@ import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 export default function LoginScreen() {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.status === "authed");
 
   const [login, setLogin] = useState("");
@@ -50,12 +52,12 @@ export default function LoginScreen() {
       }}
     >
       <Text size="xl" bold>
-        Sign in
+        {t("common.signIn")}
       </Text>
 
       <Input
-        label="Email"
-        placeholder="name@example.com"
+        label={t("auth.email")}
+        placeholder={t("auth.emailPlaceholder")}
         leftIcon="mail-outline"
         value={login}
         onChangeText={setLogin}
@@ -65,8 +67,8 @@ export default function LoginScreen() {
       />
 
       <Input
-        label="Password"
-        placeholder="Your password"
+        label={t("auth.password")}
+        placeholder={t("auth.passwordPlaceholder")}
         leftIcon="lock-closed-outline"
         showPasswordToggle
         secureTextEntry
@@ -82,9 +84,9 @@ export default function LoginScreen() {
       )}
 
       <Button
-        title="Sign in"
+        title={t("common.signIn")}
         loading={isPending}
-        loadingTitle="Signing in…"
+        loadingTitle={t("common.signingIn")}
         onPress={() => mutate({ login, password })}
       />
     </View>

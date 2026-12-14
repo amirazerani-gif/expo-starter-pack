@@ -29,11 +29,13 @@ import {
 } from "@/hooks/resources/dev/Items.r";
 import { useTheme } from "@/theme";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardItemsScreen() {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
     items,
@@ -66,13 +68,12 @@ export default function DashboardItemsScreen() {
         ListHeaderComponent={
           <View style={{ gap: spacing.sm, marginBottom: spacing.sm }}>
             <Button
-              title="New item"
+              title={t("dev.items.new")}
               leftIcon="add"
               onPress={() => setCreating(true)}
             />
             <Text size="xs" dim>
-              List: useItems() in hooks/resources/dev/Items.r.ts. Create and
-              delete: useCreateItem() and useDeleteItem() in the same file.
+              {t("dev.items.source")}
             </Text>
           </View>
         }
@@ -82,11 +83,11 @@ export default function DashboardItemsScreen() {
           ) : isPaused ? (
             // Offline with nothing cached: the request waits for the connection.
             <Text size="sm" dim>
-              Offline. Items load when the connection returns.
+              {t("dev.items.offline")}
             </Text>
           ) : (
             <Text size="sm" dim>
-              No items yet.
+              {t("dev.items.empty")}
             </Text>
           )
         }
@@ -109,7 +110,7 @@ export default function DashboardItemsScreen() {
                 {item.title}
               </Text>
               <Button
-                title="Delete"
+                title={t("common.delete")}
                 variant="ghost"
                 size="sm"
                 leftIcon="trash-outline"
@@ -140,6 +141,7 @@ function CreateItemModal({
   onClose: () => void;
 }) {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const { mutate, isPending, error, reset } = useCreateItem();
@@ -174,18 +176,20 @@ function CreateItemModal({
     );
 
   return (
-    <Modal visible={visible} onClose={close} title="New item" variant="sheet">
+    <Modal visible={visible} onClose={close}
+      title={t("dev.items.new")}
+      variant="sheet">
       <View style={{ gap: spacing.md }}>
         <Input
-          label="Title"
-          placeholder="Item title"
+          label={t("dev.items.titleLabel")}
+          placeholder={t("dev.items.titlePlaceholder")}
           value={title}
           onChangeText={setTitle}
           error={fields.title}
         />
         <TextArea
-          label="Description"
-          placeholder="Optional"
+          label={t("dev.items.descriptionLabel")}
+          placeholder={t("dev.items.descriptionPlaceholder")}
           value={description}
           onChangeText={setDescription}
           error={fields.description}
@@ -197,11 +201,15 @@ function CreateItemModal({
         ) : null}
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Button title="Cancel" variant="outline" onPress={close} />
+            <Button
+              title={t("common.cancel")}
+              variant="outline"
+              onPress={close}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Button
-              title="Create"
+              title={t("common.create")}
               loading={isPending}
               disabled={!title.trim()}
               onPress={submit}
@@ -222,6 +230,7 @@ function DeleteItemModal({
   onClose: () => void;
 }) {
   const { spacing } = useTheme();
+  const { t } = useTranslation();
   const { mutate, isPending } = useDeleteItem();
 
   const confirm = () => {
@@ -241,19 +250,27 @@ function DeleteItemModal({
     <Modal
       visible={item != null}
       onClose={onClose}
-      title="Delete item"
+      title={t("dev.items.deleteTitle")}
       variant="center"
     >
       <View style={{ gap: spacing.md }}>
         <Text size="sm" dim>
-          Delete "{item?.title}"? This cannot be undone.
+          {t("dev.items.deleteConfirm", { title: item?.title ?? "" })}
         </Text>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Button title="Cancel" variant="outline" onPress={onClose} />
+            <Button
+              title={t("common.cancel")}
+              variant="outline"
+              onPress={onClose}
+            />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="Delete" loading={isPending} onPress={confirm} />
+            <Button
+              title={t("common.delete")}
+              loading={isPending}
+              onPress={confirm}
+            />
           </View>
         </View>
       </View>

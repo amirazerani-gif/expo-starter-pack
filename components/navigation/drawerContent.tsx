@@ -4,6 +4,7 @@
  *
  *   Links     one row per entry in `links`. The tab bar passes its own
  *             screens; pass more entries to add rows.
+ *   Language  the language switcher.
  *   Account   avatar, name, dashboard and sign-out when signed in; a sign-in
  *             button for guests.
  *
@@ -13,6 +14,7 @@
  * It reads the dev resource hooks and auth store: when you connect a real
  * backend, point these imports at your prod counterparts.
  */
+import { LanguageSwitcher } from "@/components/navigation/languageSwitcher";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -22,6 +24,7 @@ import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
 import { router, type Href } from "expo-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 
 export type DrawerLink = {
@@ -41,6 +44,7 @@ type DrawerContentProps = {
 
 export function DrawerContent({ links, onClose }: DrawerContentProps) {
   const { theme, spacing } = useTheme();
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.status === "authed");
   const { data: me } = useMe();
   const { mutate: logout, isPending } = useLogout();
@@ -80,6 +84,10 @@ export function DrawerContent({ links, onClose }: DrawerContentProps) {
 
       <View style={{ height: 1, backgroundColor: theme.border }} />
 
+      <LanguageSwitcher />
+
+      <View style={{ height: 1, backgroundColor: theme.border }} />
+
       {isAuthenticated ? (
         <View style={{ gap: spacing.sm }}>
           <View
@@ -91,7 +99,7 @@ export function DrawerContent({ links, onClose }: DrawerContentProps) {
           >
             <Avatar name={me?.name} />
             <View style={{ flex: 1 }}>
-              <Text medium>{me?.name ?? "Signed in"}</Text>
+              <Text medium>{me?.name ?? t("nav.signedIn")}</Text>
               {me?.email ? (
                 <Text size="sm" dim>
                   {me.email}
@@ -100,11 +108,11 @@ export function DrawerContent({ links, onClose }: DrawerContentProps) {
             </View>
           </View>
           <Button
-            title="Open dashboard"
+            title={t("nav.openDashboard")}
             onPress={() => go("/(dashboard)/dev")}
           />
           <Button
-            title="Sign out"
+            title={t("common.signOut")}
             variant="outline"
             loading={isPending}
             onPress={() => logout()}
@@ -113,9 +121,9 @@ export function DrawerContent({ links, onClose }: DrawerContentProps) {
       ) : (
         <View style={{ gap: spacing.sm }}>
           <Text size="sm" dim>
-            You're browsing as a guest.
+            {t("nav.guest")}
           </Text>
-          <Button title="Sign in" onPress={() => go("/(auth)/login")} />
+          <Button title={t("common.signIn")} onPress={() => go("/(auth)/login")} />
         </View>
       )}
     </ScrollView>

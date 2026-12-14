@@ -403,7 +403,8 @@ The template does no role branching, because a role is server state, not auth st
 - **Reserve space under it.** The bar floats over screens. Scrollable content under it uses bottom padding of `insets.bottom + TAB_BAR_CLEARANCE`.
 - **Header** (`header.tsx`): back button (when there is history), the title, and an account entry: an avatar that opens the dashboard when signed in, a "Sign in" button for guests. It applies the top safe-area inset itself, so screens beneath it must not add `insets.top`.
 - **Offline banner** (`offlineBanner.tsx`): a warning strip above the whole navigator while the device is offline. It is mounted once in the root layout, not per group, and it applies the top safe-area inset itself (the header drops its own while it shows).
-- **Drawer content** (`drawerContent.tsx`): the menu panel's body. A list of links plus an account section: avatar, name, "Open dashboard" and "Sign out" when signed in, "Sign in" for guests. Panel height is `DRAWER_HEIGHT` in `tabbar.tsx`; content that overflows scrolls.
+- **Language switcher** (`languageSwitcher.tsx`): a chip for "Device language" and one per shipped language, each named in its own language. It is rendered by the drawer content, so guests can change the language.
+- **Drawer content** (`drawerContent.tsx`): the menu panel's body. A list of links, the language switcher, and an account section: avatar, name, "Open dashboard" and "Sign out" when signed in, "Sign in" for guests. Panel height is `DRAWER_HEIGHT` in `tabbar.tsx`; content that overflows scrolls.
 
 The header and drawer read the dev auth store and resource hooks; point them at your `prod` counterparts when you connect a real backend.
 
@@ -486,6 +487,52 @@ Props, signatures and live examples for each are on the Home tab (`lib/constants
 - **Dropdown** closes on rotation, scrolls past `maxHeight` (320) and accepts a custom `trigger` and any content.
 - **Toast** is callable from anywhere (not only components): a small zustand store with at most three visible, deduplication, swipe or tap to dismiss, a countdown bar and optional `details`, `meta` and `action`.
 
+## Internationalization (`lib/i18n/`)
+
+Text, language choice and layout direction. Importing `lib/i18n` starts i18next, so `app/_layout.tsx` imports it first.
+
+| File | Role |
+|---|---|
+| `languages.ts` | The one place that describes the languages: `LANGUAGES` (code, own-language name, `rtl`, locale file), `LanguagePreference` (`"system"` or a code), `FALLBACK_LANGUAGE` |
+| `locales/*.json` | The text, one file per language. Keys are typed from `en.json`; `ar` must contain the same keys (`satisfies typeof en`) |
+| `index.ts` | Starts i18next with resources built from `LANGUAGES`, resolves the language, applies the direction, exports `setLanguage`, `refreshSystemLanguage` and the i18n instance |
+| `direction.ts` | `applyDirection`, `restartApp`, `isRtlLayout()` |
+| `storage.ts` / `storage.web.ts` | The saved choice: SQLite kv-store (read synchronously, so there is no flash of the wrong language) or `localStorage` |
+| `i18next.d.ts` | Types `t()` keys from `en.json` |
+
+### Managing languages
+
+A language exists in three places, and `npm run lang` keeps them in step (`scripts/commands/lang/`):
+
+1. its entry in `LANGUAGES` in `lib/i18n/languages.ts` (and the import of its locale file)
+2. `lib/i18n/locales/<code>.json`, which must contain every key of `en.json` (the entry's `resource` is checked against `typeof enLocale`, so a missing key is a compile error)
+3. `supportedLocales` of the `expo-localization` plugin in `app.json`, which iOS and Android read at build time (hence a native rebuild after a change)
+
+`lang add <code>` copies `en.json` to start the locale, appends the entry and updates `app.json`; `lang remove <code>` undoes all three; `lang list` shows the languages and runs the same comparison as the `languages` check of `npm run check`. The comparison (`scripts/commands/lang/config.mjs`) reports a missing or invalid locale file, missing keys, a `{{placeholder}}` that differs from English, an empty value, an entry importing the wrong file, and a code that is in `app.json` but not in the list (or the reverse). It reads `languages.ts` with a pattern for one `{ code, name, rtl, resource }` entry per language, so keep that shape when editing by hand. `en` is the source language and the fallback: it types every key and `lang` refuses to remove it. Codes are 2 or 3 letters, because the app matches `getLocales()[n].languageCode`: a regional variant (`pt-BR`) uses the plain code.
+
+### Choosing the language
+
+1. The saved choice (`setLanguage("ar")`), 2. the first device language the app ships (`getLocales()`), 3. English. The choice `"system"` means the device language: it is re-read when the app returns to the foreground (`useSystemLanguageSync()` in the root layout).
+
+`useLanguage()` (`hooks/core/useLanguage.ts`) returns `language`, `preference`, `isRtl`, `languages` and `setLanguage`. `LanguageSwitcher` (`components/navigation/languageSwitcher.tsx`) is the picker, shown in the menu panel.
+
+### Layout direction
+
+React Native swaps `left` / `right` (and the start / end edges of rows and margins) in a right-to-left layout, but only when the app starts that way. `setLanguage` therefore does this when the direction changes on iOS or Android: it saves the choice, calls `I18nManager.forceRTL(...)` and restarts the app (`reloadAppAsync`). The text is not switched before the restart, so the user never sees the new language in the old layout. A marker (`direction-restart`) allows one restart per direction change, so a direction that fails to apply cannot cause a restart loop. Between languages of the same direction there is no restart. On the web the direction is `document.documentElement.dir`.
+
+Things React Native does not mirror, and what handles each:
+
+- directional icons: `Icon` mirrors names containing `back` or `forward`
+- measured screen positions (`Dropdown`) and x-axis slides (`Modal` drawer): `isRtlLayout()`
+- a `drawerSide` of `"left"` means the start edge, so it opens on the right in a right-to-left layout
+
+### Text rules
+
+- User-facing text goes through `t()`; accessibility labels too. Outside components use `i18n.t(...)`.
+- `stores/core/error.store.ts` and `ErrorToastListener` translate when the error happens. A `message` from the server is shown as is.
+- `api/client.ts` sends `Accept-Language` on every request, and `lib/queryClient.ts` invalidates all queries on `languageChanged`, so server-translated data is refetched in the new language.
+- Keep a new key in `en.json` and in every other locale in the same change.
+
 ## The Example App and the `dev` Folders
 
 Everything that exists only to teach lives in folders named `dev`:
@@ -527,6 +574,9 @@ scripts/
       schema.mjs             the variables and their rules (the file to edit)
       validate.mjs           loads the environment like Expo does, validates it, the on/off setting
       index.mjs              the `env` command
+    lang/                    the app languages
+      config.mjs             reads and edits languages.ts and app.json, compares them with the locale files
+      index.mjs              the `lang` command (list, add, remove)
     gen-api.mjs              regenerates api/schema.d.ts from the OpenAPI spec (OPENAPI_URL)
     strip-example.mjs        removes the example app
     release.mjs              maintainers only (export-ignore, so not in the published template)
@@ -544,7 +594,7 @@ eslint.config.js             the Expo flat config
 
 The runner starts every check at once and prints one report when they have all finished. A check is a file in `scripts/commands/check/checks/` that default-exports `{ id, name, command, blocking, expectedMs, run }`; `run(options)` returns `passed()`, `failed()` or `couldNotRun()` from `result.mjs`, each with a summary, optional counts and a list of issues (`file`, `line`, `severity`, `code`, `message`, optional `details`). List the file in `checks/index.mjs` and the order there is the order of the report.
 
-- **Blocking** checks (`tsc`, `env`, `doctor`) fail the run when they fail. `lint` is reported but does not change the exit code, unless `--strict` makes it blocking (`strictBlocks`). Exit codes: 0 no blocking check failed, 1 one found problems, 2 bad usage or a blocking check could not run (for example `expo-doctor` offline).
+- **Blocking** checks (`tsc`, `env`, `languages`, `doctor`) fail the run when they fail. `lint` is reported but does not change the exit code, unless `--strict` makes it blocking (`strictBlocks`). Exit codes: 0 no blocking check failed, 1 one found problems, 2 bad usage or a blocking check could not run (for example `expo-doctor` offline).
 - **Never stuck.** Commands run with stdin closed and a time limit (180 seconds, `CHECK_TIMEOUT_SECONDS`). On timeout the whole process tree is killed and the check is reported as stuck with its last output.
 - **Progress.** In an interactive terminal each check gets a bar. The tools report no progress, so it is time elapsed against the previous run (kept in `node_modules/.cache`), capped at 99% until the check finishes. CI logs and pipes get plain output.
 - **Reports.** The terminal report lists top files, top rules and the first ten issues per check. `--json` writes every issue to a versioned JSON file (the shape is documented at the top of `report.mjs`). In GitHub Actions it also writes annotations (errors for blocking checks, warnings for lint, ten per check) and a summary table. A check that was turned off shows as `OFF` and a warning, never as a pass.
@@ -586,6 +636,10 @@ Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=tr
 | Name a request or response type | `JsonBody`, `ResData` or `ResItem` from `api/types.ts` |
 | Show a mutation error inline | `meta: { skipGlobalError: true }` and read `error.fieldErrors` |
 | Toast a failed query | `meta: { reportErrors: true }` |
+| Add text | A key in every `locales/*.json`, then `t("group.key")` |
+| Add or remove a language | `npm run lang -- add fr` / `npm run lang -- remove fr`; translate the new `locales/fr.json` |
+| Switch language from code | `setLanguage("ar")` or `setLanguage("system")` from `@/lib/i18n`, or `useLanguage()` |
+| Position or animate something physically (x axis, measured coordinates) | Reverse it when `isRtlLayout()` from `@/lib/i18n/direction` is true |
 | Know if the device is offline | `useIsOffline()` from `@/hooks/core/useIsOffline`; a paused query has `isPaused` |
 | Keep a query out of the saved cache | `meta: { persist: false }` |
 | Clear the cache (memory and disk) | `await clearCache()` from `lib/queryClient.ts` |

@@ -4,6 +4,10 @@
  * a user-facing message and, for 422s, the field errors) and publishes it
  * for ErrorToastListener to display.
  *
+ * Messages are translated when the error happens, in the current language.
+ * A `message` sent by the server is shown as is (the API client sends
+ * Accept-Language so the server can translate it).
+ *
  * Understands ApiError (thrown by api/client.ts) and raw fetch failures
  * (network down, DNS, timeout). Cancelled requests are ignored.
  *
@@ -16,6 +20,7 @@
  *   useErrorStore.getState().reportError(error);
  */
 import { ApiError, isApiError } from "@/api/errors";
+import i18n from "@/lib/i18n";
 import { create } from "zustand";
 
 export type ErrorType =
@@ -54,7 +59,7 @@ function fromApiError(err: ApiError): ParsedError {
       ? Object.values(validationErrors).flat()[0]
       : null;
     return {
-      message: first ?? body?.message ?? "Validation failed.",
+      message: first ?? body?.message ?? i18n.t("errors.validation"),
       type: "validation",
       status,
       validationErrors,
@@ -66,31 +71,31 @@ function fromApiError(err: ApiError): ParsedError {
     return {
       ...base,
       type: "auth",
-      message: body?.message ?? "Session expired. Please log in again.",
+      message: body?.message ?? i18n.t("errors.auth"),
     };
   if (status === 403)
     return {
       ...base,
       type: "forbidden",
-      message: body?.message ?? "You do not have permission.",
+      message: body?.message ?? i18n.t("errors.forbidden"),
     };
   if (status === 404)
     return {
       ...base,
       type: "not_found",
-      message: body?.message ?? "Resource not found.",
+      message: body?.message ?? i18n.t("errors.notFound"),
     };
   if (status >= 500)
     return {
       ...base,
       type: "server",
-      message: "A server error occurred. Please try again later.",
+      message: i18n.t("errors.server"),
     };
 
   return {
     ...base,
     type: "unknown",
-    message: body?.message ?? "Something went wrong.",
+    message: body?.message ?? i18n.t("errors.unknown"),
   };
 }
 
@@ -102,7 +107,7 @@ export function parseError(raw: unknown): ParsedError {
   // here as plain TypeErrors rather than ApiErrors.
   if (isNetworkError(raw)) {
     return {
-      message: "Network error. Please check your connection.",
+      message: i18n.t("errors.network"),
       type: "network",
       status: null,
       validationErrors: null,
@@ -110,7 +115,7 @@ export function parseError(raw: unknown): ParsedError {
   }
 
   return {
-    message: "An unexpected error occurred.",
+    message: i18n.t("errors.unexpected"),
     type: "unknown",
     status: null,
     validationErrors: null,

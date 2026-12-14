@@ -7,8 +7,10 @@
  */
 import { AppHeader } from "@/components/navigation/header";
 import { Stack } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 export default function DevLayout() {
+  const { t } = useTranslation();
   return (
     <Stack
       screenOptions={{
@@ -19,9 +21,9 @@ export default function DevLayout() {
         animation: "slide_from_right",
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Dashboard" }} />
-      <Stack.Screen name="items" options={{ title: "Items" }} />
-      <Stack.Screen name="profile" options={{ title: "Profile" }} />
+      <Stack.Screen name="index" options={{ title: t("nav.dashboard") }} />
+      <Stack.Screen name="items" options={{ title: t("dev.nav.items") }} />
+      <Stack.Screen name="profile" options={{ title: t("dev.nav.profile") }} />
     </Stack>
   );
 }

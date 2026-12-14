@@ -14,6 +14,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `npm run check` runs the type-check, the env check, lint and expo-doctor in one report. It must have no blocking failure before you finish a task (lint is reported, not blocking). `npx tsc --noEmit` is the type-check alone
 - `npm run check -- --skip doctor` when offline (expo-doctor needs internet); `--json` writes `check-report.json`
 - `npm run cli` lists the script commands; `npm run cli -- help <command>` shows a command's options
+- `npm run lang` lists the app languages and checks them; `-- add <code>` and `-- remove <code>` change them (see "Text and languages")
 - `npm run strip-example` removes the example app (see "dev folders")
 
 ## Layout
@@ -22,7 +23,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `screens/`: screen implementations. `components/ui/`: the UI kit. `components/navigation/`: tab bar, header, drawer content.
 - `api/`: client, `$api`, errors, pagination, type helpers. `api/schema.d.ts` is generated: never edit it.
 - `hooks/resources/<dev|prod>/*.r.ts`: one file per API resource. `hooks/core/`: shared hooks.
-- `stores/`: zustand stores. `theme/`: tokens, sizes, typography. `lib/queryClient.ts`: the query client and its wiring. `lib/cache/`: the saved (persisted) query cache.
+- `stores/`: zustand stores. `theme/`: tokens, sizes, typography. `lib/queryClient.ts`: the query client and its wiring. `lib/cache/`: the saved (persisted) query cache. `lib/i18n/`: translations, language choice and layout direction.
 - Import with the `@/` alias, never long relative paths.
 
 ## Naming
@@ -60,6 +61,14 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Scrollable screens under the tab bar reserve `insets.bottom + TAB_BAR_CLEARANCE`.
 - New component checklist: camelCase file in `components/ui`, `size` from the scale, theme colors, typography from `Text`, disabled and pressed states from the shared constants, forwarded ref if it wraps an input, no data fetching.
 
+## Text and languages
+
+- Never write user-facing text (labels, placeholders, titles, toasts, errors, accessibility labels) in a component. Add a key to `lib/i18n/locales/en.json` **and** to every other locale file in the same change (a missing key is a compile error), then use `const { t } = useTranslation(); t("group.key")`. Outside components use `i18n.t(...)` from `@/lib/i18n`. `useTranslation` comes from `react-i18next`.
+- Keys are grouped by area (`common`, `auth`, `nav`, `errors`, `items`, ...). Reuse a `common.*` key before adding a new one. Values with data use interpolation (`{{title}}`), never string concatenation. Plurals use `_one` / `_other` suffixes.
+- Languages are configured in `lib/i18n/languages.ts` only. Add or remove one with `npm run lang -- add <code>` / `npm run lang -- remove <code>`, never by hand: the command also creates the locale file and updates `supportedLocales` of the `expo-localization` plugin in `app.json`, and `npm run check` fails if they disagree. A new locale starts as a copy of English: translate its values and keep the keys and `{{placeholders}}`. Change the language with `setLanguage()` or `useLanguage()`, never by calling `i18n.changeLanguage` directly: it also saves the choice and applies the layout direction.
+- Layouts must work right-to-left. Use normal row, margin and `left` / `right` styles (they flip by themselves). Anything physical (a measured position, `translateX`, a transform) must reverse when `isRtlLayout()` (`lib/i18n/direction.ts`) is true. Use `Icon` for directional icons, so they mirror.
+- The in-app guide, component docs and the cache panel are developer documentation: they stay in English and do not use `t()`.
+
 ## Navigation and auth
 
 - Public tabs live in `app/(tabs)`; a tab appears when its screen has a `tabBarIcon` option. The tab bar navigates with `navigateToTab(route.key)` (the route key, not the name).
@@ -86,7 +95,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 
 ## The `dev` folders
 
-Everything example-only lives in folders named `dev`: `screens/dev`, `components/dev`, `lib/constants/dev`, `app/(dashboard)/dev`. `hooks/resources/dev` and `stores/dev` are the mock-backend implementations that real projects replace with `prod`. `npm run strip-example` removes the example (it refuses to run on a dirty git tree). Do not put anything the real app needs inside the example `dev` folders.
+Everything example-only lives in folders named `dev`: `screens/dev`, `components/dev`, `lib/constants/dev`, `app/(dashboard)/dev`. `hooks/resources/dev` and `stores/dev` are the mock-backend implementations that real projects replace with `prod`. Example-only translations go under the top-level `dev` key of each file in `lib/i18n/locales`, which the strip removes. `npm run strip-example` removes the example (it refuses to run on a dirty git tree). Do not put anything the real app needs inside the example `dev` folders.
 
 ## Before you finish
 
