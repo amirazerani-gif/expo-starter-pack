@@ -125,7 +125,8 @@ function formatSize(characters: number) {
 function formatAge(t: TFunction, timestamp: number) {
   const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
   if (seconds < 60) return t("dev.cache.seconds", { n: seconds });
-  if (seconds < 3600) return t("dev.cache.minutes", { n: Math.floor(seconds / 60) });
+  if (seconds < 3600)
+    return t("dev.cache.minutes", { n: Math.floor(seconds / 60) });
   return t("dev.cache.hours", { n: Math.floor(seconds / 3600) });
 }
 
@@ -133,7 +134,9 @@ function formatAge(t: TFunction, timestamp: number) {
 function diskText(t: TFunction, entry: Entry, info: CacheInfo | null) {
   if (!entry.persists) return t("dev.cache.memoryOnlyOptOut");
   if (info?.savedHashes.includes(entry.hash)) return "on disk";
-  return entry.updatedAt > 0 ? t("dev.cache.saving") : t("dev.cache.memoryOnly");
+  return entry.updatedAt > 0
+    ? t("dev.cache.saving")
+    : t("dev.cache.memoryOnly");
 }
 
 // ─── The panel ────────────────────────────────────────────────
@@ -155,14 +158,26 @@ export function CachePanel() {
     refreshDisk();
     // The rows follow the cache as it changes; the clock and the saved copy
     // are re-read on a timer.
-    const unsubscribe = queryClient
-      .getQueryCache()
-      .subscribe(() => setEntries(readEntries()));
+    // The cache announces changes while other components are rendering (a
+    // screen that mounts a query adds it to the cache mid-render), and React
+    // does not allow this panel to set state at that moment. The update is
+    // queued and runs right after the render, once for any number of changes.
+    let alive = true;
+    let queued = false;
+    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        if (alive) setEntries(readEntries());
+      });
+    });
     const timer = setInterval(() => {
       setEntries(readEntries());
       refreshDisk();
     }, REFRESH_MS);
     return () => {
+      alive = false;
       unsubscribe();
       clearInterval(timer);
     };
@@ -190,7 +205,9 @@ export function CachePanel() {
           size: formatSize(info.savedSize),
         })
       : t("dev.cache.nothingSaved"),
-    info?.savedAt ? t("dev.cache.savedAt", { age: formatAge(t, info.savedAt) }) : t("dev.cache.neverSaved"),
+    info?.savedAt
+      ? t("dev.cache.savedAt", { age: formatAge(t, info.savedAt) })
+      : t("dev.cache.neverSaved"),
   ].join(" · ");
 
   return (
