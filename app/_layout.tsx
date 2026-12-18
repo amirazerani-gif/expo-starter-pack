@@ -23,6 +23,7 @@ import { syncStartupDirection } from "@/lib/i18n";
 import { OfflineBanner } from "@/components/navigation/offlineBanner";
 import { ToastHost } from "@/components/ui/toast";
 import { ErrorToastListener } from "@/hooks/core/useErrorListener";
+import { useScreenTracking } from "@/hooks/core/useScreenTracking";
 import { useSystemLanguageSync } from "@/hooks/core/useLanguage";
 import { persistOptions } from "@/lib/cache/persist";
 import { queryClient, useAppFocus } from "@/lib/queryClient";
@@ -83,6 +84,7 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   useAppFocus();
+  useScreenTracking();
   useSystemLanguageSync();
 
   return (

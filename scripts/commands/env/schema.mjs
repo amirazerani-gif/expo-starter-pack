@@ -113,6 +113,24 @@ function googleClientId(name) {
   };
 }
 
+/** An optional value that is only checked when it is filled in. */
+function optionalVar(name, check) {
+  return {
+    name,
+    check(value) {
+      if (!value) return [];
+      if (PLACEHOLDER_RE.test(value))
+        return [
+          error(
+            `is still a placeholder: ${value}`,
+            "paste the real value, or leave it empty",
+          ),
+        ];
+      return check(value);
+    },
+  };
+}
+
 export const VARS = [
   {
     name: "EXPO_PUBLIC_IS_TESTING",
@@ -153,4 +171,15 @@ export const VARS = [
   }),
   googleClientId("EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID"),
   googleClientId("EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID"),
+  optionalVar("EXPO_PUBLIC_POSTHOG_API_KEY", () => []),
+  optionalVar("EXPO_PUBLIC_POSTHOG_HOST", (value) =>
+    value.startsWith("https://")
+      ? []
+      : [
+          error(
+            `is not an https address: ${value}`,
+            "use https://us.i.posthog.com or https://eu.i.posthog.com",
+          ),
+        ],
+  ),
 ];
