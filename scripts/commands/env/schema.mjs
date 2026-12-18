@@ -88,6 +88,31 @@ function urlVar(name, { usedWhen, unusedNote, example }) {
  * The variables the app reads. `check(value, env)` returns problems; a
  * variable with `usedWhen` is skipped (and only noted) while it is not in use.
  */
+/** An optional Google OAuth client ID: checked only when it is filled in. */
+function googleClientId(name) {
+  return {
+    name,
+    check(value) {
+      if (!value) return [];
+      if (PLACEHOLDER_RE.test(value))
+        return [
+          error(
+            `is still a placeholder: ${value}`,
+            "paste the client ID from the Google Cloud console, or leave it empty",
+          ),
+        ];
+      if (!value.endsWith(".apps.googleusercontent.com"))
+        return [
+          error(
+            "does not look like a Google client ID",
+            "it ends with .apps.googleusercontent.com",
+          ),
+        ];
+      return [];
+    },
+  };
+}
+
 export const VARS = [
   {
     name: "EXPO_PUBLIC_IS_TESTING",
@@ -126,4 +151,6 @@ export const VARS = [
     unusedNote: "not used: EXPO_PUBLIC_IS_TESTING is true",
     example: "https://api.yourapp.com/api",
   }),
+  googleClientId("EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID"),
+  googleClientId("EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID"),
 ];

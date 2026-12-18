@@ -14,6 +14,8 @@
  *    shapes the request: it adds `device_name`, which $api.useMutation
  *    cannot express. Use this style whenever a hook transforms its input.
  *
+ * useSocialLogin follows the same rules and sends a provider ID token instead.
+ *
  * Error handling: useLogin sets `skipGlobalError` because the login form
  * shows 4xx errors inline. Logout has no form, so it uses the default toast.
  * 5xx and network failures always toast.
@@ -40,6 +42,20 @@ export function useLogin() {
     mutationFn: async (body: JsonBody<"/v1/auth/login", "post">) =>
       unwrap(
         client.POST("/v1/auth/login", {
+          body: { device_name: DEVICE_NAME, ...body },
+        }),
+      ),
+    onSuccess: (session) => useAuthStore.getState().setSession(session.token),
+    meta: { skipGlobalError: true },
+  });
+}
+
+/** Signs in with a provider's ID token (see social/providers.ts) and stores the returned token. */
+export function useSocialLogin() {
+  return useMutation({
+    mutationFn: async (body: JsonBody<"/v1/auth/social", "post">) =>
+      unwrap(
+        client.POST("/v1/auth/social", {
           body: { device_name: DEVICE_NAME, ...body },
         }),
       ),

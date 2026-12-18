@@ -15,7 +15,8 @@ import { isApiError } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
-import { useLogin } from "@/hooks/resources/dev/Auth.r";
+import { SocialButtons } from "@/components/ui/socialButtons";
+import { useLogin, useSocialLogin } from "@/hooks/resources/dev/Auth.r";
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
 import { router } from "expo-router";
@@ -31,11 +32,15 @@ export default function LoginScreen() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const { mutate, isPending, error } = useLogin();
+  const social = useSocialLogin();
+  const [socialError, setSocialError] = useState<string | null>(null);
 
-  const inline = isApiError(error) && error.status < 500 ? error : null;
+  const failure = error ?? social.error;
+  const inline = isApiError(failure) && failure.status < 500 ? failure : null;
   const fieldErrors = inline?.fieldErrors ?? {};
   const hasFieldError = !!(fieldErrors.login || fieldErrors.password);
-  const generalError = inline && !hasFieldError ? inline.message : null;
+  const generalError =
+    socialError ?? (inline && !hasFieldError ? inline.message : null);
 
   useEffect(() => {
     if (isAuthenticated) router.replace("/(dashboard)/dev");
@@ -87,7 +92,23 @@ export default function LoginScreen() {
         title={t("common.signIn")}
         loading={isPending}
         loadingTitle={t("common.signingIn")}
-        onPress={() => mutate({ login, password })}
+        onPress={() => {
+          setSocialError(null);
+          mutate({ login, password });
+        }}
+      />
+
+      <SocialButtons
+        disabled={isPending || social.isPending}
+        onCredential={(credential) => {
+          setSocialError(null);
+          social.mutate({
+            provider: credential.provider,
+            id_token: credential.idToken,
+            ...(credential.name ? { name: credential.name } : {}),
+          });
+        }}
+        onError={() => setSocialError(t("auth.socialFailed"))}
       />
     </View>
   );

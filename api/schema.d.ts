@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a social provider's ID token and receive a token
+         * @description The app signs in with the provider on the device and sends the ID token here. The backend verifies the token with the provider (signature, audience, expiry), finds or creates the user, and returns its own token.
+         */
+        post: operations["socialLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -204,6 +224,51 @@ export interface operations {
                 "application/json": {
                     login: string;
                     password: string;
+                    device_name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Logged in.",
+                     *       "data": {
+                     *         "token": "demo-token-123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        message: string;
+                        data: {
+                            token: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    socialLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    provider: "google" | "apple";
+                    id_token: string;
+                    /** @description Only sent when the provider gives a name at sign-in (Apple, first time). */
+                    name?: string;
                     device_name?: string;
                 };
             };
