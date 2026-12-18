@@ -353,6 +353,23 @@ Owns client state only: `token` and `status` (`loading`, `authed` or `guest`), p
 6. **Cleanup.** When the status becomes `guest` for any reason, `lib/queryClient.ts` calls `clearCache()`: in-flight queries are cancelled and the cache is emptied in memory and on disk, so no data leaks to the next user. This includes a launch with no stored token, so guest data is not kept across launches.
 7. **Redirect.** The dashboard guard sees `guest` and returns the user to login. No extra code is needed in the logout button.
 
+### Social login
+
+Sign-in with a provider ends in the same place as the email login: a token in `setSession`. Everything before that is in three places.
+
+| File | Role |
+|---|---|
+| `social/providers.ts` | The one config file: which providers exist and their client IDs (read from `.env`). The list order is the button order |
+| `lib/social/oidc.ts` | `oidcProvider({...})`: a generic OpenID sign-in for any provider. Discovery, PKCE, the system browser sheet, code for ID token |
+| `lib/social/apple.tsx` | Apple's native sheet and its required button. iOS only |
+| `lib/social/types.ts` | The adapter shape, `SocialCredential`, `SocialCancelledError`, `OAUTH_REDIRECT_PATH` |
+| `components/ui/socialButtons.tsx` | One button per available provider. Calls `onCredential`; knows nothing about the API |
+| `hooks/resources/dev/Auth.r.ts` | `useSocialLogin()`: sends `{ provider, id_token }` to `POST /v1/auth/social`, then `setSession` |
+| `app/+native-intent.ts` | Makes the router ignore the link the browser returns to, so no not-found screen flashes |
+| `app.config.ts` | Adds the Google iOS redirect scheme from `.env` on top of `app.json` |
+
+Every adapter returns the same `SocialCredential` (`provider`, `idToken`, optional `name`), so the backend has one code path. The sheet closing is a `SocialCancelledError`, which the buttons ignore. The returned link must reach the sign-in sheet and not the router, which is why `+native-intent.ts` returns `null` for it.
+
 ### Switching to a real backend
 
 Create `stores/prod/auth.store.ts` and update the imports (`git grep -n "stores/dev/auth.store"`). Resource hooks for auth belong in `hooks/resources/prod/`.
@@ -458,6 +475,7 @@ Every control (`Button`, `Input`, `TextArea`, `Chip`, `Checkbox`, `RadioGroup`) 
 | `Checkbox` | Label, hint, error; `indeterminate` |
 | `RadioGroup` | Generic over string or number values |
 | `Chip` | Selectable, removable, optional icon |
+| `SocialButtons` | One button per configured social provider; hands back an ID token |
 | `Card` | Bordered surface; `bg`, `gradient`, `padding` |
 | `Icon` | Ionicons by name (`IconName`) |
 | `Badge` | Label, count or dot; tones and variants; its own compact scale |

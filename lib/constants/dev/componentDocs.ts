@@ -161,6 +161,18 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
   style?
 />`,
   },
+  {
+    id: "socialButtons",
+    group: "controls",
+    title: "SocialButtons",
+    import: 'import { SocialButtons } from "@/components/ui/socialButtons";',
+    description: t("dev.docs.socialButtons.description"),
+    signature: `<SocialButtons
+  onCredential: (credential: SocialCredential) => void
+  onError?: (error: unknown) => void
+  disabled?: boolean
+/>`,
+  },
 
   // ─── Display ──────────────────────────────────────────────────
   {

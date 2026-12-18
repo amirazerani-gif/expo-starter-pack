@@ -23,6 +23,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `screens/`: screen implementations. `components/ui/`: the UI kit. `components/navigation/`: tab bar, header, drawer content.
 - `api/`: client, `$api`, errors, pagination, type helpers. `api/schema.d.ts` is generated: never edit it.
 - `hooks/resources/<dev|prod>/*.r.ts`: one file per API resource. `hooks/core/`: shared hooks.
+- `social/`: the social login providers list. `lib/social/`: the sign-in adapters behind it.
 - `stores/`: zustand stores. `theme/`: tokens, sizes, typography. `lib/queryClient.ts`: the query client and its wiring. `lib/cache/`: the saved (persisted) query cache. `i18n/`: the language list and translation files. `lib/i18n/`: i18next setup, language choice and layout direction.
 - Import with the `@/` alias, never long relative paths.
 
@@ -74,6 +75,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Public tabs live in `app/(tabs)`; a tab appears when its screen has a `tabBarIcon` option. The tab bar navigates with `navigateToTab(route.key)` (the route key, not the name).
 - `app/(dashboard)/_layout.tsx` is the guard: guests go to login, signed-in users outside `VALID_DASHBOARD_GROUPS` go to `DEFAULT_GROUP`. A new group is a folder with its own `_layout.tsx` plus an entry in `VALID_DASHBOARD_GROUPS`.
 - Auth status is `loading | authed | guest`; the root layout holds the splash until it is not `loading`. A 401 on a request that carried a token clears the session; when the status becomes `guest`, `lib/queryClient.ts` cancels queries and clears the cache, in memory and on disk.
+- Social login: providers are chosen in `social/providers.ts` only. Every adapter in `lib/social` returns a `SocialCredential` (an ID token), and `useSocialLogin()` sends it to `POST /v1/auth/social`. `<SocialButtons />` never calls the API. A new OpenID provider is another `oidcProvider({...})` entry plus its id in the `provider` enum of `openapi.yaml`; then `npm run gen:api`. Keep `app/+native-intent.ts` ignoring `OAUTH_REDIRECT_PATH`.
 - Roles are server state: read them from `useMe()`, never from the auth store.
 - Offline never blocks or redirects. Requests (queries and mutations) pause, and `<OfflineBanner />` in `app/_layout.tsx` shows a warning above every header. Read the state with `useIsOffline()`; a paused query has `isPaused` (its `isLoading` is false), so a screen with no data checks `isPaused` instead of treating it as empty. A header or screen that applies `insets.top` must drop it while `useIsOffline()` is true, as `AppHeader` does.
 
@@ -83,6 +85,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - A failure prints `Environment check` with the variable and the fix, and the command stops (an EAS build fails in its "Bundle JavaScript" step). That is the validation working: fix the value. Do not bypass it (`SKIP_ENV_CHECK=1`, `npm run env:off`) or loosen the schema to silence it unless the user asks.
 - Production bundles (export, `eas update`, release and EAS builds) are stricter: `EXPO_PUBLIC_IS_TESTING=true`, a localhost URL or no variables at all are errors. The values come from the EAS environment being built or published, not from the local `.env`.
 - To add a variable: add an entry to `VARS` in `scripts/commands/env/schema.mjs`, read it in code as the literal `process.env.EXPO_PUBLIC_NAME` (Metro only inlines literal reads; `process.env[name]` does not work), and add a line to `.env.example`. `npm run check` fails when the schema and the example disagree.
+- Google client IDs (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`) are public but belong to one app, so they ship empty. Anything derived from them that must reach native config (the iOS redirect scheme) goes in `app.config.ts`, never in `app.json`. `app.config.ts` cannot import app files.
 - Never commit `scripts/env.config.json` with the validation turned off.
 
 ## Scripts

@@ -380,7 +380,17 @@
         "s136": "The demo dashboard runs these patterns against the mock: an infinite list, create and delete, and a profile form with inline errors."
       },
       "flow": "How a request flows",
-      "state": "Two kinds of state"
+      "state": "Two kinds of state",
+      "social": {
+        "title": "Social login",
+        "summary": "Google and Apple, configured in one file",
+        "text": "Each provider signs in on the device and returns an ID token. The app sends it to POST /v1/auth/social, and the backend answers with its own token, so everything after that works like a normal login. A provider shows a button only where it is configured.",
+        "p1": "Choose providers in social/providers.ts. The order of the list is the order of the buttons.",
+        "p2": "Google needs an iOS and an Android client ID from the Google Cloud console in .env, then a native rebuild. Apple needs no setup and works on iOS only.",
+        "p3": "The Android client needs Enable custom URI scheme under Advanced settings, and the SHA-1 of the key your build is signed with.",
+        "p4": "Another OpenID provider is one more oidcProvider entry, plus its id in the provider list of openapi.yaml.",
+        "p5": "The backend must verify the token's signature, audience and expiry before it starts a session."
+      }
     },
     "docs": {
       "labels": {
@@ -441,6 +451,9 @@
       },
       "toast": {
         "description": "Compact toasts callable from anywhere, not only components. <ToastHost /> is mounted once in the root layout, and the global error handler uses the same toasts. Tap or swipe to dismiss; identical toasts are not shown twice."
+      },
+      "socialButtons": {
+        "description": "Renders one button per provider in social/providers.ts that is available on this device (Apple's own button on iOS) and hands the provider's ID token to onCredential. It never calls the API, so it can go on any screen. A closed sheet is not an error."
       }
     }
   }

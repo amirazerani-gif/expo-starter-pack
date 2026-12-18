@@ -19,6 +19,7 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **Caching built in.** TanStack Query handles caching, expiry, refetch on focus and reconnect, retries and pagination.
 - **Works offline.** While the device is offline the app stays usable: requests pause instead of failing, screens keep their saved data, and a warning strip above the header says so. See [Offline Mode](#offline-mode).
 - **Multiple languages.** English and Arabic ship (left-to-right and right-to-left), with a language picker in the menu, the device language as the default, typed translation keys, and one command to add or remove a language. See [Languages](#languages).
+- **Social login.** Google and Apple sign-in, configured in one file and one `.env`; more OpenID providers are a few lines of config. See [Social Login](#social-login).
 - **Persisted cache.** The cache is saved to disk and restored at launch, so screens show their last data instantly after the app is closed and opened again. It is wiped on sign-out and can be cleared from code. See [Persisted Cache](#persisted-cache).
 - **Auth.** A small Zustand store owns the token (persisted in SecureStore). A route guard protects the `(dashboard)` group, and an expired token signs the user out automatically.
 - **Global error handling.** One `ApiError` type, one error store and toasts, with per-request flags for screens that show errors inline.
@@ -301,6 +302,52 @@ const offline = useIsOffline(); // true while offline
 
 The banner covers the status-bar area itself, and `AppHeader` drops its own top inset while the banner shows (it reads `useIsOffline()`), so the area is padded once. A screen that adds its own top inset should do the same.
 
+## Social Login
+
+Google and Apple sign-in are built in. The app signs in with the provider on the device, gets an **ID token**, and sends it to one backend endpoint, which answers with your own token exactly like a normal login. After that the app behaves the same as email login.
+
+| Provider | How | Platforms |
+|---|---|---|
+| Google | Generic OpenID browser sheet with PKCE (`lib/social/oidc.ts`) | iOS, Android |
+| Apple | Native sheet (`expo-apple-authentication`) | iOS only |
+
+A provider shows a button only where it is configured: with no Google client ID, or on Android for Apple, there is no button. `<SocialButtons />` sits on the login screen and can go on any other screen.
+
+**Set up Google.**
+
+1. In the Google Cloud console create a project, open **Google Auth Platform**, fill in the consent screen (audience **External**) and add your account under **Audience, Test users**.
+2. **Clients, Create client**: an **iOS** client (your bundle ID) and an **Android** client (your package name and the SHA-1 of the key your build is signed with).
+3. On the Android client, under **Advanced settings**, turn on **Enable custom URI scheme**. Google blocks it by default and the sign-in cannot return to the app without it.
+4. Put both IDs in `.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`. Nothing in `app.json` needs editing: `app.config.ts` adds the iOS redirect scheme from the iOS ID.
+5. Rebuild the native app (`npx expo prebuild --clean`, then `npx expo run:android` or `run:ios`). Expo Go cannot run Google sign-in, and a changed scheme list needs a new native build.
+
+Getting the SHA-1: for a local debug build run `keytool -list -v -keystore android\app\debug.keystore -alias androiddebugkey -storepass android -keypass android`; for an EAS build run `eas credentials`. Debug and release keys differ, so each needs its own Android client.
+
+The client IDs are public (they ship inside the app) but belong to one app, so the template ships them empty. For EAS builds set the same two variables in the EAS environment, because `.env` is not uploaded.
+
+**Set up Apple.** Nothing to configure in the template: the plugin and `ios.usesAppleSignIn` are already in `app.json`. Build for iOS on a real device with an Apple developer account. App Store review expects Sign in with Apple whenever another third-party login is offered.
+
+**Choose providers.** `social/providers.ts` lists them in button order. Remove an entry to hide it.
+
+**Add another OpenID provider** (Microsoft, LinkedIn, Okta, Auth0...). Google is itself just configuration on the generic helper, so another provider is another entry. This Microsoft example has not been tested here:
+
+```ts
+oidcProvider({
+  id: "microsoft",
+  label: "Microsoft",
+  icon: "logo-microsoft",
+  issuer: "https://login.microsoftonline.com/common/v2.0",
+  clientId: { ios: process.env.EXPO_PUBLIC_MICROSOFT_CLIENT_ID, android: process.env.EXPO_PUBLIC_MICROSOFT_CLIENT_ID },
+  redirectUri: { ios: "your.bundle.id:/oauthredirect", android: "your.package.name:/oauthredirect" },
+}),
+```
+
+Then add the id to the `provider` enum in `openapi/openapi.yaml` and run `npm run gen:api`, add its variables to `.env.example` and `scripts/commands/env/schema.mjs`, and register its redirect scheme in `app.json`. Providers that issue no ID token (GitHub, X, Discord) and Facebook (an SDK with different tokens per platform) do not fit this flow.
+
+**The backend contract.** `POST /v1/auth/social` with `{ provider, id_token, name?, device_name }` returns `{ message, data: { token } }`, the same shape as `/v1/auth/login`. The backend must verify the token with the provider before creating a session: the signature against the provider's published keys, the issuer, the expiry, and the audience (accept every client ID your apps use: iOS, Android and, for Apple, the bundle ID). Decide what happens when the email already exists (link or reject). Apple sends the name and email only the first time, so store them then. With Laravel, Sanctum issues the token and Socialite or a JWT library can do the verification.
+
+**Status.** Verified on a device: Google on Android (debug build). Not yet run on a device: Google on iOS and Apple, which follow the providers' documentation.
+
 ## Languages
 
 The app is translated with `i18next`, and the language can be switched inside the app. English and Arabic ship, so both a left-to-right and a right-to-left language are exercised.
@@ -397,6 +444,7 @@ stores/
 lib/
   cache/                   The saved query cache: persister, storage, clearing
   i18n/                    Translations: languages, locale files, direction, switching
+  social/                  Which social logins are offered (providers.ts)
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
 openapi/openapi.yaml       Demo contract served by the mock
@@ -416,7 +464,7 @@ Everything is imported from `components/ui` and styled from the theme, so the co
 | Group | Components |
 |---|---|
 | Foundations | `theme` tokens, `Text` and typography, the shared control size scale |
-| Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip` |
+| Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip`, `SocialButtons` |
 | Display | `Card`, `Icon`, `Badge`, `Avatar` |
 | Overlays | `Dropdown`, `Modal`, `Toast` |
 
@@ -454,6 +502,7 @@ Everything in `scripts/` is plain Node (`.mjs`, no dependencies) behind one entr
 | `expo-secure-store` | Token storage |
 | `react-hook-form`, `zod`, `@hookform/resolvers` | Form state and validation |
 | `i18next`, `react-i18next`, `expo-localization` | Translations, the language switcher and the device language |
+| `expo-crypto`, `expo-apple-authentication` | PKCE for the OpenID sign-in, and the native Apple sheet |
 | `@react-native-community/netinfo` | Connectivity for the offline screen and query pausing |
 | `react-native-size-matters` | Responsive scaling |
 | `expo-linear-gradient` | Gradient buttons and cards |
