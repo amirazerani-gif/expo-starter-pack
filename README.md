@@ -19,6 +19,7 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **Caching built in.** TanStack Query handles caching, expiry, refetch on focus and reconnect, retries and pagination.
 - **Works offline.** While the device is offline the app stays usable: requests pause instead of failing, screens keep their saved data, and a warning strip above the header says so. See [Offline Mode](#offline-mode).
 - **Multiple languages.** English and Arabic ship (left-to-right and right-to-left), with a language picker in the menu, the device language as the default, typed translation keys, and one command to add or remove a language. See [Languages](#languages).
+- **Analytics.** One `analytics.track()` call with adapters behind it. PostHog ships wired in and sends nothing until you add a key. See [Analytics](#analytics).
 - **Social login.** Google and Apple sign-in, configured in one file and one `.env`; more OpenID providers are a few lines of config. See [Social Login](#social-login).
 - **Persisted cache.** The cache is saved to disk and restored at launch, so screens show their last data instantly after the app is closed and opened again. It is wiped on sign-out and can be cleared from code. See [Persisted Cache](#persisted-cache).
 - **Auth.** A small Zustand store owns the token (persisted in SecureStore). A route guard protects the `(dashboard)` group, and an expired token signs the user out automatically.
@@ -348,6 +349,35 @@ Then add the id to the `provider` enum in `openapi/openapi.yaml` and run `npm ru
 
 **Status.** Verified on a device: Google on Android (debug build). Not yet run on a device: Google on iOS and Apple, which follow the providers' documentation.
 
+## Analytics
+
+The app calls one API, `analytics.track(name, props)`, and a config file decides where the events go. Nothing else in the app imports an analytics SDK, so changing or removing the vendor never touches your screens.
+
+```ts
+import { analytics } from "@/lib/analytics";
+
+analytics.track("report_exported", { format: "pdf" });
+analytics.identify(user.id);   // once your app knows the signed-in user
+analytics.setEnabled(false);   // when a user declines consent
+```
+
+**What happens on its own.** Every route change sends a screen view (the path only, never the query string or params). Signing out resets the user, so the next person on the device is not tied to the last one.
+
+**Choosing where events go.** `analytics/adapters.ts` lists the adapters. `ANALYTICS_ENABLED` there switches everything off. An adapter with no keys receives nothing, so a new project sends no data until you opt in.
+
+| Adapter | What it does |
+|---|---|
+| PostHog (`lib/analytics/posthog.ts`) | Product analytics: events, funnels, retention, feature flags. Mobile only |
+| Console (`lib/analytics/console.ts`) | Prints every event in Metro during development. Never active in a production build |
+
+**Set up PostHog.** Create a project at PostHog, put the project key in `.env` as `EXPO_PUBLIC_POSTHOG_API_KEY`, and set `EXPO_PUBLIC_POSTHOG_HOST` to `https://us.i.posthog.com` or `https://eu.i.posthog.com` to match your project (the default is the US address). Restart Metro with `npx expo start -c` after editing `.env`. Product analytics works in Expo Go. Session replay and crash symbolication need a development build and extra native setup that the template does not include.
+
+**Add another adapter.** Write one file that returns an `AnalyticsAdapter` (`lib/analytics/types.ts`: `track`, `screen`, `identify`, `reset`, `setEnabled`, `isConfigured`) and add it to the list in `analytics/adapters.ts`. A failing adapter never breaks the app or the other adapters.
+
+**Privacy.** Analytics collects device and usage data. Decide what your app needs to ask for, and call `analytics.setEnabled(false)` for users who decline; PostHog remembers the choice.
+
+**Status.** The event layer and the screen tracking have been run in development. Events arriving in the PostHog dashboard depend on your key and project, so confirm that in your own project.
+
 ## Languages
 
 The app is translated with `i18next`, and the language can be switched inside the app. English and Arabic ship, so both a left-to-right and a right-to-left language are exercised.
@@ -445,6 +475,7 @@ lib/
   cache/                   The saved query cache: persister, storage, clearing
   i18n/                    Translations: languages, locale files, direction, switching
   social/                  Which social logins are offered (providers.ts)
+  analytics/               Where analytics events go (adapters.ts)
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
 openapi/openapi.yaml       Demo contract served by the mock
@@ -503,6 +534,7 @@ Everything in `scripts/` is plain Node (`.mjs`, no dependencies) behind one entr
 | `react-hook-form`, `zod`, `@hookform/resolvers` | Form state and validation |
 | `i18next`, `react-i18next`, `expo-localization` | Translations, the language switcher and the device language |
 | `expo-crypto`, `expo-apple-authentication` | PKCE for the OpenID sign-in, and the native Apple sheet |
+| `posthog-react-native`, `expo-file-system`, `expo-application`, `expo-device` | PostHog analytics and its Expo peer packages |
 | `@react-native-community/netinfo` | Connectivity for the offline screen and query pausing |
 | `react-native-size-matters` | Responsive scaling |
 | `expo-linear-gradient` | Gradient buttons and cards |

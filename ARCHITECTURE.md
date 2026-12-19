@@ -505,6 +505,21 @@ Props, signatures and live examples for each are on the Home tab (`lib/constants
 - **Dropdown** closes on rotation, scrolls past `maxHeight` (320) and accepts a custom `trigger` and any content.
 - **Toast** is callable from anywhere (not only components): a small zustand store with at most three visible, deduplication, swipe or tap to dismiss, a countdown bar and optional `details`, `meta` and `action`.
 
+## Analytics (`lib/analytics/`)
+
+App code calls one API and never imports a vendor SDK. Adapters do the sending, and `analytics/adapters.ts` lists them.
+
+| File | Role |
+|---|---|
+| `analytics/adapters.ts` | The one config file: the adapter list and `ANALYTICS_ENABLED` |
+| `lib/analytics/index.ts` | The `analytics` API: `track`, `screen`, `identify`, `reset`, `setEnabled`. Skips adapters with no keys and isolates failures |
+| `lib/analytics/types.ts` | The `AnalyticsAdapter` shape |
+| `lib/analytics/posthog.ts` | PostHog, from `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST`. Mobile only |
+| `lib/analytics/console.ts` | Prints events in development |
+| `hooks/core/useScreenTracking.ts` | Sends the route path on every change. Mounted once in the root layout |
+
+`lib/analytics/index.ts` also subscribes to the auth store and calls `reset` when the session ends, the same way `lib/queryClient.ts` wipes the cache. The consent switch, `setEnabled(false)`, stops events but still lets `reset` and the opt-out reach adapters, so the choice is kept. Identifying a user is left to the app, because the template does not know the user when the session starts.
+
 ## Internationalization (`lib/i18n/`)
 
 The language list and translation files are in `i18n/`; `lib/i18n/` holds the code behind them: setup, language choice and layout direction. Importing `lib/i18n` starts i18next, so `app/_layout.tsx` imports it first.

@@ -23,6 +23,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `screens/`: screen implementations. `components/ui/`: the UI kit. `components/navigation/`: tab bar, header, drawer content.
 - `api/`: client, `$api`, errors, pagination, type helpers. `api/schema.d.ts` is generated: never edit it.
 - `hooks/resources/<dev|prod>/*.r.ts`: one file per API resource. `hooks/core/`: shared hooks.
+- `analytics/`: the analytics adapter list. `lib/analytics/`: the `analytics` API and the adapters behind it.
 - `social/`: the social login providers list. `lib/social/`: the sign-in adapters behind it.
 - `stores/`: zustand stores. `theme/`: tokens, sizes, typography. `lib/queryClient.ts`: the query client and its wiring. `lib/cache/`: the saved (persisted) query cache. `i18n/`: the language list and translation files. `lib/i18n/`: i18next setup, language choice and layout direction.
 - Import with the `@/` alias, never long relative paths.
@@ -79,6 +80,13 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Roles are server state: read them from `useMe()`, never from the auth store.
 - Offline never blocks or redirects. Requests (queries and mutations) pause, and `<OfflineBanner />` in `app/_layout.tsx` shows a warning above every header. Read the state with `useIsOffline()`; a paused query has `isPaused` (its `isLoading` is false), so a screen with no data checks `isPaused` instead of treating it as empty. A header or screen that applies `insets.top` must drop it while `useIsOffline()` is true, as `AppHeader` does.
 
+## Analytics
+
+- Call `analytics.track()` from `@/lib/analytics`. Never import `posthog-react-native` or any analytics SDK in app code.
+- Choose where events go in `analytics/adapters.ts`. A new adapter implements `AnalyticsAdapter` and reports `isConfigured()` false while it has no keys.
+- Send only what is needed. Screen views carry the path, never params or query strings. Never put tokens, emails or other personal data in event properties.
+- `useScreenTracking()` is mounted once in the root layout. `analytics.identify()` is called by the app once the user is known.
+
 ## Environment variables
 
 - The template validates `EXPO_PUBLIC_*` before bundling. `metro.config.js` runs the check for `expo start`, `expo run:*`, `expo export` (what `eas update` runs), release builds and EAS builds. The rules are in `scripts/commands/env/schema.mjs`.
@@ -86,6 +94,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Production bundles (export, `eas update`, release and EAS builds) are stricter: `EXPO_PUBLIC_IS_TESTING=true`, a localhost URL or no variables at all are errors. The values come from the EAS environment being built or published, not from the local `.env`.
 - To add a variable: add an entry to `VARS` in `scripts/commands/env/schema.mjs`, read it in code as the literal `process.env.EXPO_PUBLIC_NAME` (Metro only inlines literal reads; `process.env[name]` does not work), and add a line to `.env.example`. `npm run check` fails when the schema and the example disagree.
 - Google client IDs (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`) are public but belong to one app, so they ship empty. Anything derived from them that must reach native config (the iOS redirect scheme) goes in `app.config.ts`, never in `app.json`. `app.config.ts` cannot import app files.
+- PostHog (`EXPO_PUBLIC_POSTHOG_API_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`) is optional and ships empty. With no key the adapter is skipped and nothing is sent.
 - Never commit `scripts/env.config.json` with the validation turned off.
 
 ## Scripts

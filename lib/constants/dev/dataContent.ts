@@ -420,6 +420,25 @@ export function getDataContent(t: TFunction) {
           ],
           file: "api/client.ts, lib/queryClient.ts, lib/i18n/index.ts",
         },
+        {
+          id: "analytics",
+          title: t("dev.data.analytics.title"),
+          summary: t("dev.data.analytics.summary"),
+          text: t("dev.data.analytics.text"),
+          points: [
+            t("dev.data.analytics.p1"),
+            t("dev.data.analytics.p2"),
+            t("dev.data.analytics.p3"),
+            t("dev.data.analytics.p4"),
+            t("dev.data.analytics.p5"),
+          ],
+          code: [
+            'analytics.track("report_exported", { format: "pdf" });',
+            "analytics.identify(user.id);",
+            "analytics.setEnabled(false);",
+          ].join("\n"),
+          file: "lib/analytics/index.ts",
+        },
       ],
     },
     // ─────────────────────────────────────────────────────────────

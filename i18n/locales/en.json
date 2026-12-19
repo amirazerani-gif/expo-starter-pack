@@ -390,6 +390,16 @@
         "p3": "The Android client needs Enable custom URI scheme under Advanced settings, and the SHA-1 of the key your build is signed with.",
         "p4": "Another OpenID provider is one more oidcProvider entry, plus its id in the provider list of openapi.yaml.",
         "p5": "The backend must verify the token's signature, audience and expiry before it starts a session."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "summary": "One call for the app, adapters behind it",
+        "text": "The app calls analytics.track(name, props) and never imports an analytics SDK. The adapters listed in analytics/adapters.ts do the sending, and an adapter with no keys receives nothing, so a new project sends no data.",
+        "p1": "Screen views are sent on every route change, with the path only. Sign-out resets the user.",
+        "p2": "Call analytics.identify(user.id) once your app knows the user. The template cannot know it at startup.",
+        "p3": "For PostHog put the project key in .env, and the EU host if your project is there. In development the console adapter prints every event.",
+        "p4": "Use analytics.setEnabled(false) when a user declines consent. The choice is remembered.",
+        "p5": "Keep tokens, emails and other personal data out of event properties."
       }
     },
     "docs": {
