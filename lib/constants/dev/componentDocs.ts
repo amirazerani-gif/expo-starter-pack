@@ -173,6 +173,21 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
   disabled?: boolean
 />`,
   },
+  {
+    id: "otpInput",
+    group: "controls",
+    title: "OtpInput",
+    import: 'import { OtpInput } from "@/components/ui/otpInput";',
+    description: t("dev.docs.otpInput.description"),
+    signature: `<OtpInput
+  value: string
+  onChange: (value: string) => void
+  onComplete?: (value: string) => void
+  length?: number  size?: "sm" | "md" | "lg"
+  secure?: boolean  numeric?: boolean
+  label? hint? error? disabled? autoFocus?
+/>`,
+  },
 
   // ─── Display ──────────────────────────────────────────────────
   {
@@ -233,6 +248,16 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
   status?: "online" | "away" | "busy" | "offline"
   style?
 />`,
+  },
+  {
+    id: "skeleton",
+    group: "display",
+    title: "Skeleton",
+    import:
+      'import { Skeleton, SkeletonText } from "@/components/ui/skeleton";',
+    description: t("dev.docs.skeleton.description"),
+    signature: `<Skeleton width? height? circle? radius? style? />
+<SkeletonText lines?: number  size?: TextSize />`,
   },
 
   // ─── Overlays ─────────────────────────────────────────────────

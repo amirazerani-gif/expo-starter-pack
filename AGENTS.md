@@ -61,6 +61,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Animations use React Native's `Animated` and `usePresence` (`hooks/core/usePresence.ts`) for mount and exit.
 - Overlays: `Modal` (center, sheet, fullscreen, drawer), `Dropdown` (also the recipe for a select), `toast` from anywhere. `<ToastHost />` and `<ErrorToastListener />` are mounted once in `app/_layout.tsx`.
 - Scrollable screens under the tab bar reserve `insets.bottom + TAB_BAR_CLEARANCE`.
+- Loading states: build a screen's placeholder from `<Skeleton />` in `components/skeleton/` and show it while the query `isLoading`. Example skeletons live in `components/skeleton/dev/` and are removed by the strip.
 - New component checklist: camelCase file in `components/ui`, `size` from the scale, theme colors, typography from `Text`, disabled and pressed states from the shared constants, forwarded ref if it wraps an input, no data fetching.
 
 ## Text and languages

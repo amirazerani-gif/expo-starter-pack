@@ -30,6 +30,7 @@ import {
 import { useTheme } from "@/theme";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ItemsSkeleton } from "@/components/skeleton/dev/ItemsSkeleton";
 import { ActivityIndicator, FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -79,7 +80,7 @@ export default function DashboardItemsScreen() {
         }
         ListEmptyComponent={
           isLoading ? (
-            <ActivityIndicator color={theme.primary} />
+            <ItemsSkeleton />
           ) : isPaused ? (
             // Offline with nothing cached: the request waits for the connection.
             <Text size="sm" dim>
@@ -176,9 +177,12 @@ function CreateItemModal({
     );
 
   return (
-    <Modal visible={visible} onClose={close}
+    <Modal
+      visible={visible}
+      onClose={close}
       title={t("dev.items.new")}
-      variant="sheet">
+      variant="sheet"
+    >
       <View style={{ gap: spacing.md }}>
         <Input
           label={t("dev.items.titleLabel")}

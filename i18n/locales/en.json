@@ -464,6 +464,12 @@
       },
       "socialButtons": {
         "description": "Renders one button per provider in social/providers.ts that is available on this device (Apple's own button on iOS) and hands the provider's ID token to onCredential. It never calls the API, so it can go on any screen. A closed sheet is not an error."
+      },
+      "skeleton": {
+        "description": "A shimmering placeholder for content that is still loading: a bar with any width and height, a circle, or SkeletonText for several lines sized like the text it replaces. Every skeleton shares one animation clock, takes its colors from the theme and stops when the device asks for reduced motion. Build a screen's loading state from these in components/skeleton."
+      },
+      "otpInput": {
+        "description": "A code input with one box per character, for verification codes. One hidden field receives the typing, so deleting, pasting a whole code and SMS autofill work as in any input. onComplete fires once when the last character is entered. The boxes stay left to right in Arabic."
       }
     }
   }

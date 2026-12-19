@@ -21,7 +21,8 @@ import { useMe, useUpdateMe } from "@/hooks/resources/dev/User.r";
 import { useTheme } from "@/theme";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, ScrollView } from "react-native";
+import { ProfileSkeleton } from "@/components/skeleton/dev/ProfileSkeleton";
+import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardProfileScreen() {
@@ -65,7 +66,7 @@ export default function DashboardProfileScreen() {
         style={{ flex: 1, backgroundColor: theme.background }}
         contentContainerStyle={{ padding: spacing.md }}
       >
-        <ActivityIndicator color={theme.primary} />
+        <ProfileSkeleton />
       </ScrollView>
     );
   }

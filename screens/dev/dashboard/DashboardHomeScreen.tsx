@@ -16,7 +16,8 @@ import { useMe } from "@/hooks/resources/dev/User.r";
 import { useTheme } from "@/theme";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { HomeSkeleton } from "@/components/skeleton/dev/HomeSkeleton";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardHomeScreen() {
@@ -37,7 +38,7 @@ export default function DashboardHomeScreen() {
     >
       <Card style={{ gap: spacing.sm }}>
         {isLoading ? (
-          <ActivityIndicator color={theme.primary} />
+          <HomeSkeleton />
         ) : (
           <View
             style={{
@@ -75,7 +76,8 @@ export default function DashboardHomeScreen() {
           onPress={() => router.push("/(dashboard)/dev/items")}
         />
         <Text size="xs" dim>
-          screens/dev/dashboard/DashboardItemsScreen.tsx, hooks/resources/dev/Items.r.ts
+          screens/dev/dashboard/DashboardItemsScreen.tsx,
+          hooks/resources/dev/Items.r.ts
         </Text>
       </Card>
 
@@ -92,7 +94,8 @@ export default function DashboardHomeScreen() {
           onPress={() => router.push("/(dashboard)/dev/profile")}
         />
         <Text size="xs" dim>
-          screens/dev/dashboard/DashboardProfileScreen.tsx, hooks/resources/dev/User.r.ts
+          screens/dev/dashboard/DashboardProfileScreen.tsx,
+          hooks/resources/dev/User.r.ts
         </Text>
       </Card>
 

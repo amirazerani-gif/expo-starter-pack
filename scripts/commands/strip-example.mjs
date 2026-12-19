@@ -11,7 +11,7 @@
  * or stash first, so everything it does can be undone.
  *
  * What it does:
- *   deletes   screens/dev, components/dev, lib/constants/dev,
+ *   deletes   screens/dev, components/dev, components/skeleton/dev, lib/constants/dev,
  *             app/(dashboard)/dev, app/(tabs)/data.tsx, and every resource
  *             in hooks/resources that nothing imports any more
  *   removes   the "dev" key from every locale file in i18n/locales
@@ -53,6 +53,7 @@ const NEW_GROUP = "user";
 const DEV_DIRS = [
   "screens/dev",
   "components/dev",
+  "components/skeleton/dev",
   "lib/constants/dev",
   `app/(dashboard)/${OLD_GROUP}`,
 ];
@@ -618,7 +619,7 @@ export default async function main(argv) {
 
   // Leftover mentions in docs and comments.
   const stale =
-    /screens\/dev|components\/dev|lib\/constants\/dev|\(dashboard\)\/dev|app\/\(dashboard\)\/dev/;
+    /screens\/dev|components\/dev|components\/skeleton\/dev|lib\/constants\/dev|\(dashboard\)\/dev|app\/\(dashboard\)\/dev/;
   const mentions = [...listTree()]
     .filter(
       ([p, c]) => typeof c === "string" && p !== SCRIPT_PATH && stale.test(c),

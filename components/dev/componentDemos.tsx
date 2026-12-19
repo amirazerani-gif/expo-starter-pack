@@ -15,7 +15,9 @@ import { Dropdown, DropdownItem } from "@/components/ui/dropdown";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Modal, type ModalProps } from "@/components/ui/modal";
+import { OtpInput } from "@/components/ui/otpInput";
 import { RadioGroup } from "@/components/ui/radioGroup";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { TextArea } from "@/components/ui/textArea";
@@ -562,7 +564,9 @@ function DropdownDemo() {
           )}
         </Dropdown>
       </Row>
-      <Caption>Opens upward (placement="top"), panel matches the trigger</Caption>
+      <Caption>
+        Opens upward (placement="top"), panel matches the trigger
+      </Caption>
       <Row>
         <Dropdown label="Up" placement="top" panelWidth="trigger">
           <DropdownItem label="One" />
@@ -698,6 +702,61 @@ function ToastDemo() {
   );
 }
 
+function SkeletonDemo() {
+  const { spacing } = useTheme();
+  return (
+    <Stack>
+      <Caption>Bars and a circle</Caption>
+      <Card
+        style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}
+      >
+        <Skeleton circle height={44} />
+        <View style={{ flex: 1, gap: spacing.xs + 2 }}>
+          <Skeleton width="45%" height={16} />
+          <Skeleton width="70%" />
+        </View>
+      </Card>
+      <Caption>SkeletonText, sized like the text it replaces</Caption>
+      <SkeletonText lines={3} />
+      <SkeletonText lines={2} size="xs" />
+    </Stack>
+  );
+}
+
+function OtpDemo() {
+  const [code, setCode] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  return (
+    <Stack>
+      <Caption>Six digits, with onComplete</Caption>
+      <OtpInput
+        label="Verification code"
+        hint="Type or paste the code"
+        value={code}
+        onChange={(value) => {
+          setCode(value);
+          setDone(null);
+        }}
+        onComplete={setDone}
+      />
+      <Caption>
+        {done ? `Completed: ${done}` : "Waiting for the last digit"}
+      </Caption>
+      <Caption>Four digits, secure, small</Caption>
+      <OtpInput length={4} secure size="sm" value={pin} onChange={setPin} />
+      <Caption>Error</Caption>
+      <OtpInput
+        value="123"
+        onChange={() => {}}
+        error="That code is not right"
+      />
+      <Caption>Disabled</Caption>
+      <OtpInput value="12" onChange={() => {}} disabled />
+    </Stack>
+  );
+}
+
 /** Demo per ComponentDoc id. A missing entry just shows no examples. */
 export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   theme: ThemeDemo,
@@ -714,6 +773,8 @@ export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   icon: IconDemo,
   badge: BadgeDemo,
   avatar: AvatarDemo,
+  skeleton: SkeletonDemo,
+  otpInput: OtpDemo,
   dropdown: DropdownDemo,
   modal: ModalDemo,
   toast: ToastDemo,
