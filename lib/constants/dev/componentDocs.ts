@@ -259,6 +259,34 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
     signature: `<Skeleton width? height? circle? radius? style? />
 <SkeletonText lines?: number  size?: TextSize />`,
   },
+  {
+    id: "list",
+    group: "display",
+    title: "List",
+    import: 'import { List } from "@/components/ui/list";',
+    description: t("dev.docs.list.description"),
+    signature: `<List
+  data  renderItem  keyExtractor
+  isLoading?  isError?  onRefresh?: () => Promise<unknown>
+  skeleton?  empty?  emptyTitle?  header?  itemHeight?
+  // infinite (default)
+  hasNextPage?  isFetchingNextPage?  isFetchNextPageError?  onLoadMore
+  // or manual pages
+  mode="pages"  page  pageCount  onPageChange  isPageLoading?
+/>`,
+  },
+  {
+    id: "refreshScrollView",
+    group: "display",
+    title: "RefreshScrollView",
+    import:
+      'import { RefreshScrollView } from "@/components/ui/refreshScrollView";',
+    description: t("dev.docs.refreshScrollView.description"),
+    signature: `<RefreshScrollView
+  onRefresh?: () => void | Promise<unknown>
+  ...ScrollView props
+/>`,
+  },
 
   // ─── Overlays ─────────────────────────────────────────────────
   {

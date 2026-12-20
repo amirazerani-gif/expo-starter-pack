@@ -14,6 +14,8 @@ import { Chip } from "@/components/ui/chip";
 import { Dropdown, DropdownItem } from "@/components/ui/dropdown";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
+import { RefreshScrollView } from "@/components/ui/refreshScrollView";
 import { Modal, type ModalProps } from "@/components/ui/modal";
 import { OtpInput } from "@/components/ui/otpInput";
 import { RadioGroup } from "@/components/ui/radioGroup";
@@ -757,6 +759,175 @@ function OtpDemo() {
   );
 }
 
+type ListCase = "infinite" | "pages" | "empty" | "error";
+const LIST_CASES: ListCase[] = ["infinite", "pages", "empty", "error"];
+const LIST_TOTAL = 35;
+const LIST_PAGE_SIZE = 8;
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** The list runs on fake data in a full-screen modal, so it is not nested in this ScrollView. */
+function ListScenario({ scenario }: { scenario: ListCase }) {
+  const [loading, setLoading] = useState(true);
+  const [count, setCount] = useState(10);
+  const [fetching, setFetching] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageLoading, setPageLoading] = useState(false);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, [loading]);
+
+  const reload = async () => {
+    setLoading(true);
+    await wait(800);
+    setLoading(false);
+  };
+
+  const rows = (from: number, to: number) =>
+    Array.from({ length: Math.max(0, to - from) }, (_, i) => ({
+      id: from + i + 1,
+    }));
+  const renderItem = ({ item }: { item: { id: number } }) => (
+    <Card>
+      <Text medium>Item {item.id}</Text>
+      <Text size="sm" dim>
+        A row of the demo list
+      </Text>
+    </Card>
+  );
+
+  if (scenario === "pages") {
+    const pageCount = Math.ceil(LIST_TOTAL / LIST_PAGE_SIZE);
+    const from = (page - 1) * LIST_PAGE_SIZE;
+    return (
+      <List
+        mode="pages"
+        data={
+          loading ? [] : rows(from, Math.min(LIST_TOTAL, from + LIST_PAGE_SIZE))
+        }
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderItem}
+        isLoading={loading}
+        page={page}
+        pageCount={pageCount}
+        isPageLoading={pageLoading}
+        onPageChange={async (next) => {
+          setPageLoading(true);
+          await wait(500);
+          setPage(next);
+          setPageLoading(false);
+        }}
+        onRefresh={reload}
+      />
+    );
+  }
+
+  return (
+    <List
+      data={
+        loading || scenario === "empty" || scenario === "error"
+          ? []
+          : rows(0, count)
+      }
+      keyExtractor={(item) => String(item.id)}
+      renderItem={renderItem}
+      isLoading={loading}
+      isError={!loading && scenario === "error"}
+      onRetry={reload}
+      onRefresh={reload}
+      hasNextPage={count < LIST_TOTAL}
+      isFetchingNextPage={fetching}
+      onLoadMore={async () => {
+        setFetching(true);
+        await wait(700);
+        setCount((c) => Math.min(LIST_TOTAL, c + 10));
+        setFetching(false);
+      }}
+    />
+  );
+}
+
+function ListDemo() {
+  const [scenario, setScenario] = useState<ListCase>("infinite");
+  const [open, setOpen] = useState(false);
+  return (
+    <Stack>
+      <Caption>Pick a case, then open it. The data is fake.</Caption>
+      <Row>
+        {LIST_CASES.map((c) => (
+          <Chip
+            key={c}
+            label={c}
+            selected={scenario === c}
+            onPress={() => setScenario(c)}
+          />
+        ))}
+      </Row>
+      <Button
+        title="Open the list"
+        variant="outline"
+        onPress={() => setOpen(true)}
+      />
+      <Modal
+        visible={open}
+        onClose={() => setOpen(false)}
+        variant="fullscreen"
+        title={scenario}
+        contentPadding={0}
+      >
+        <View style={{ flex: 1, padding: 16 }}>
+          {open ? <ListScenario scenario={scenario} /> : null}
+        </View>
+      </Modal>
+    </Stack>
+  );
+}
+
+function RefreshScrollDemo() {
+  const [open, setOpen] = useState(false);
+  const [refreshedAt, setRefreshedAt] = useState(() => new Date());
+  return (
+    <Stack>
+      <Caption>
+        Pull down inside the screen. The refresh takes a second.
+      </Caption>
+      <Button
+        title="Open the screen"
+        variant="outline"
+        onPress={() => setOpen(true)}
+      />
+      <Modal
+        visible={open}
+        onClose={() => setOpen(false)}
+        variant="fullscreen"
+        title="RefreshScrollView"
+        contentPadding={0}
+      >
+        <RefreshScrollView
+          onRefresh={async () => {
+            await wait(1000);
+            setRefreshedAt(new Date());
+          }}
+          contentContainerStyle={{ padding: 16, gap: 12 }}
+        >
+          <Card>
+            <Text medium>Last refreshed</Text>
+            <Text size="sm" dim>
+              {refreshedAt.toLocaleTimeString()}
+            </Text>
+          </Card>
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <Card key={n}>
+              <Text>Section {n}</Text>
+            </Card>
+          ))}
+        </RefreshScrollView>
+      </Modal>
+    </Stack>
+  );
+}
+
 /** Demo per ComponentDoc id. A missing entry just shows no examples. */
 export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   theme: ThemeDemo,
@@ -774,6 +945,8 @@ export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   badge: BadgeDemo,
   avatar: AvatarDemo,
   skeleton: SkeletonDemo,
+  list: ListDemo,
+  refreshScrollView: RefreshScrollDemo,
   otpInput: OtpDemo,
   dropdown: DropdownDemo,
   modal: ModalDemo,

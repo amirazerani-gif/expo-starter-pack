@@ -11,7 +11,15 @@
     "goBack": "Go back",
     "menu": "Menu",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "retry": "Try again",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}",
+    "nothingHere": "Nothing here yet",
+    "loadFailedTitle": "Something went wrong",
+    "loadFailed": "Could not load the list.",
+    "loadMoreFailed": "Could not load more"
   },
   "language": {
     "title": "Language",
@@ -470,6 +478,12 @@
       },
       "otpInput": {
         "description": "A code input with one box per character, for verification codes. One hidden field receives the typing, so deleting, pasting a whole code and SMS autofill work as in any input. onComplete fires once when the last character is entered. The boxes stay left to right in Arabic."
+      },
+      "list": {
+        "description": "A FlatList with the loading, empty and error states, pull to refresh and the usual performance settings already done. It takes state as props and never fetches. The default mode loads the next page near the end, with a footer loader and a retry row when a page fails. mode=\"pages\" shows one page with previous and next buttons. Return the promise from onRefresh, as refetch does, so the spinner follows only a pull."
+      },
+      "refreshScrollView": {
+        "description": "A ScrollView with pull to refresh built in, themed like the rest of the kit. It takes every ScrollView prop plus onRefresh. Return the promise from onRefresh, as refetch does, so the spinner follows only a pull and not background refetches. Without onRefresh it is a plain ScrollView. For a long collection use List."
       }
     }
   }

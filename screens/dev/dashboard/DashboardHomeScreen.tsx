@@ -16,19 +16,21 @@ import { useMe } from "@/hooks/resources/dev/User.r";
 import { useTheme } from "@/theme";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { RefreshScrollView } from "@/components/ui/refreshScrollView";
 import { HomeSkeleton } from "@/components/skeleton/dev/HomeSkeleton";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardHomeScreen() {
   const { theme, spacing } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { data: me, isLoading } = useMe();
+  const { data: me, isLoading, refetch } = useMe();
   const { mutate: logout, isPending } = useLogout();
 
   return (
-    <ScrollView
+    <RefreshScrollView
+      onRefresh={refetch}
       style={{ flex: 1, backgroundColor: theme.background }}
       contentContainerStyle={{
         padding: spacing.md,
@@ -120,6 +122,6 @@ export default function DashboardHomeScreen() {
       <Text size="xs" dim>
         {t("dev.dashboard.mockNote")}
       </Text>
-    </ScrollView>
+    </RefreshScrollView>
   );
 }

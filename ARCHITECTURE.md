@@ -481,6 +481,8 @@ Every control (`Button`, `Input`, `TextArea`, `Chip`, `Checkbox`, `RadioGroup`) 
 | `Badge` | Label, count or dot; tones and variants; its own compact scale |
 | `Avatar` | Image with initials fallback; sizes; status dot |
 | `Skeleton`, `SkeletonText` | Shimmering loading placeholder. One shared animation clock; reduced motion respected. Screen skeletons go in `components/skeleton/` |
+| `List` | FlatList with loading, empty and error states, pull to refresh and tuned performance settings. Infinite scroll or manual pages. Takes state as props; never fetches |
+| `RefreshScrollView` | ScrollView with themed pull to refresh built in. Shares `useRefreshControl` with `List` |
 | `OtpInput` | One box per character, one hidden field. Paste, delete and SMS autofill work; boxes stay left to right |
 | `Dropdown` | A panel under or over a trigger; flips when there is no room. A select is a Dropdown with rows |
 | `Modal` | `center`, `sheet`, `fullscreen` and `drawer` (left or right, width in percent) |

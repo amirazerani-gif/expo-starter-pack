@@ -16,6 +16,7 @@ import { isApiError } from "@/api/errors";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { List } from "@/components/ui/list";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Text } from "@/components/ui/text";
@@ -31,7 +32,7 @@ import { useTheme } from "@/theme";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ItemsSkeleton } from "@/components/skeleton/dev/ItemsSkeleton";
-import { ActivityIndicator, FlatList, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardItemsScreen() {
@@ -41,8 +42,9 @@ export default function DashboardItemsScreen() {
   const {
     items,
     isLoading,
+    isError,
     isPaused,
-    isRefetching,
+    isFetchNextPageError,
     refetch,
     hasNextPage,
     isFetchingNextPage,
@@ -53,20 +55,31 @@ export default function DashboardItemsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <FlatList
+      <List
         data={items}
         keyExtractor={(item) => String(item.id)}
-        refreshing={isRefetching}
+        isLoading={isLoading}
+        isError={isError}
         onRefresh={refetch}
-        onEndReached={() =>
-          hasNextPage && !isFetchingNextPage && fetchNextPage()
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isFetchNextPageError={isFetchNextPageError}
+        onLoadMore={fetchNextPage}
+        skeleton={<ItemsSkeleton />}
+        empty={
+          isPaused ? (
+            // Offline with nothing cached: the request waits for the connection.
+            <Text size="sm" dim>
+              {t("dev.items.offline")}
+            </Text>
+          ) : undefined
         }
+        emptyTitle={t("dev.items.empty")}
         contentContainerStyle={{
           padding: spacing.md,
           paddingBottom: insets.bottom + spacing.md,
-          gap: spacing.sm,
         }}
-        ListHeaderComponent={
+        header={
           <View style={{ gap: spacing.sm, marginBottom: spacing.sm }}>
             <Button
               title={t("dev.items.new")}
@@ -77,25 +90,6 @@ export default function DashboardItemsScreen() {
               {t("dev.items.source")}
             </Text>
           </View>
-        }
-        ListEmptyComponent={
-          isLoading ? (
-            <ItemsSkeleton />
-          ) : isPaused ? (
-            // Offline with nothing cached: the request waits for the connection.
-            <Text size="sm" dim>
-              {t("dev.items.offline")}
-            </Text>
-          ) : (
-            <Text size="sm" dim>
-              {t("dev.items.empty")}
-            </Text>
-          )
-        }
-        ListFooterComponent={
-          isFetchingNextPage ? (
-            <ActivityIndicator color={theme.primary} />
-          ) : undefined
         }
         renderItem={({ item }) => (
           <Card style={{ gap: spacing.sm }}>

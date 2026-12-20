@@ -496,7 +496,7 @@ Everything is imported from `components/ui` and styled from the theme, so the co
 |---|---|
 | Foundations | `theme` tokens, `Text` and typography, the shared control size scale |
 | Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip`, `SocialButtons`, `OtpInput` |
-| Display | `Card`, `Icon`, `Badge`, `Avatar`, `Skeleton` |
+| Display | `Card`, `Icon`, `Badge`, `Avatar`, `Skeleton`, `List`, `RefreshScrollView` |
 | Overlays | `Dropdown`, `Modal`, `Toast` |
 
 - **Rebrand:** edit the colors, radius and spacing in `theme/tokens.ts`.
