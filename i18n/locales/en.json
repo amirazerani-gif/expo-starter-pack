@@ -76,6 +76,27 @@
     "textColor": "Text color",
     "applyColor": "Apply color"
   },
+  "media": {
+    "cameraAccessTitle": "Camera access",
+    "cameraAccessScan": "Allow camera access to scan codes.",
+    "allowAccess": "Allow access",
+    "openSettings": "Open settings",
+    "takePhoto": "Take photo",
+    "startRecording": "Start recording",
+    "stopRecording": "Stop recording",
+    "switchCamera": "Switch camera",
+    "gallery": "Gallery",
+    "photo": "Photo",
+    "video": "Video",
+    "retake": "Retake",
+    "useMedia": "Use this",
+    "captureFailed": "Could not capture. Please try again.",
+    "scanQr": "Scan QR code",
+    "scanBarcode": "Scan barcode",
+    "pointAtQr": "Point the camera at a QR code",
+    "pointAtBarcode": "Point the camera at a barcode",
+    "cameraAccess": "Allow camera access to take photos and record video."
+  },
   "dev": {
     "dashboard": {
       "itemsTitle": "Items",
@@ -501,6 +522,15 @@
       },
       "richText": {
         "description": "Shows an HTML string as native text: what RichTextEditor produced, or what your backend sends. Tag styles are in lib/constants/richTextConfig.ts and the fonts come from theme/typography.ts. Links open through Linking. It also understands the font tags the editor writes and keeps the line height in step with custom font sizes. It shows the HTML as received, so never render HTML you do not trust."
+      },
+      "pickMedia": {
+        "description": "Opens the device gallery and returns the chosen photos or videos as MediaAsset objects. It is a function, not a component, and needs no permission. An empty list means the user cancelled."
+      },
+      "cameraModal": {
+        "description": "A full-screen camera that takes photos and records video, flips between front and back, and can open the gallery. Optional preview step. It hands the result to the parent and does nothing else."
+      },
+      "scannerModal": {
+        "description": "A full-screen QR or barcode scanner. It passes whatever it reads to the parent through onScan and does nothing else."
       }
     }
   }

@@ -209,6 +209,24 @@ ref: { focus(), blur(), setContent(html) }
 lib/constants/richTextConfig.ts`,
   },
 
+  {
+    id: "pickMedia",
+    group: "controls",
+    title: "pickMedia",
+    import: 'import { pickMedia } from "@/lib/media/pickMedia";',
+    description: t("dev.docs.pickMedia.description"),
+    signature: `const assets = await pickMedia({
+  type?: "image" | "video" | "all"    // default "image"
+  multiple?: boolean  limit?: number  // limit 0 = no limit
+  quality?: number                    // 0 to 1, default 0.8
+  base64?: boolean                    // images only
+  maxDuration?: number                // video, seconds
+})  // MediaAsset[]  ([] if cancelled)
+
+MediaAsset { uri, type, width?, height?, mimeType?, fileName?,
+             fileSize?, duration?, base64? }`,
+  },
+
   // ─── Display ──────────────────────────────────────────────────
   {
     id: "card",
@@ -367,6 +385,45 @@ useDropdown() -> { close }                          // for custom rows`,
 >
   {children}
 </Modal>`,
+  },
+  {
+    id: "cameraModal",
+    group: "overlays",
+    title: "CameraModal",
+    import: 'import { CameraModal } from "@/components/ui/cameraModal";',
+    description: t("dev.docs.cameraModal.description"),
+    signature: `<CameraModal
+  visible onClose
+  onCapture: (assets: MediaAsset[]) => void
+  modes?: ("photo" | "video")[]       // default ["photo"]
+  facing?: "back" | "front"           // default "back"
+  allowFlip?: boolean                 // default true
+  gallery?: boolean                   // default false
+  galleryMultiple?: boolean           // default false
+  preview?: boolean                   // retake or confirm, default false
+  maxDuration?: number                // seconds, default 60
+  quality?: number                    // 0 to 1, default 0.8
+  closeOnCapture?: boolean            // default true
+/>
+
+// needs the expo-camera plugin in app.json (new native build)`,
+  },
+  {
+    id: "scannerModal",
+    group: "overlays",
+    title: "ScannerModal",
+    import: 'import { ScannerModal } from "@/components/ui/scannerModal";',
+    description: t("dev.docs.scannerModal.description"),
+    signature: `<ScannerModal
+  visible onClose
+  onScan: (result: { data: string; type: string }) => void
+  variant?: "qr" | "barcode"          // default "qr"
+  barcodeTypes?: BarcodeType[]        // override the formats
+  closeOnScan?: boolean               // default true
+  title? hint?
+/>
+
+// needs the expo-camera plugin in app.json (new native build)`,
   },
   {
     id: "toast",

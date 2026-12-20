@@ -475,6 +475,7 @@ lib/
   cache/                   The saved query cache: persister, storage, clearing
   i18n/                    Translations: languages, locale files, direction, switching
   social/                  Which social logins are offered (providers.ts)
+  media/                   pickMedia and the MediaAsset type
   analytics/               Where analytics events go (adapters.ts)
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
@@ -503,6 +504,7 @@ Everything is imported from `components/ui` and styled from the theme, so the co
 - **Change the font:** list your font files in `appFonts` and map them to weights in `fontFamilies`, both in `theme/typography.ts`. Set `defaultFamily` to choose the family every component uses.
 - **Resize the kit:** the control heights live in `theme/sizes.ts`.
 - **Rich text:** `RichTextEditor` is a WebView editor that produces HTML, and `RichText` renders it. The toolbar buttons, font sizes, preset colors and tag styles are in `lib/constants/richTextConfig.ts`. They use `react-native-pell-rich-editor`, `react-native-webview` and `react-native-render-html`, which contain native code, so rebuild the app after installing them. The editor does not pick images: pass `onPickImage` (the image button shows only then).
+- **Camera, gallery and scanner:** `pickMedia` (`lib/media/`) opens the gallery and returns `MediaAsset[]`. `CameraModal` takes photos and video, flips the camera, and can open the gallery and a preview step. `ScannerModal` reads QR codes or barcodes and hands the result to your screen. They use `expo-camera`, `expo-image-picker` and `expo-video`, and the plugins in `app.json`, so run `npx expo install expo-camera expo-image-picker expo-video` and rebuild the app. Change the permission texts in `app.json`.
 
 Props, signatures and live examples for every component are on the Home tab, and the standards behind them are in [ARCHITECTURE.md](./ARCHITECTURE.md#components-and-theme).
 

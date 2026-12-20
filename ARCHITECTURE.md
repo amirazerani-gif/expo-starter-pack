@@ -486,6 +486,8 @@ Every control (`Button`, `Input`, `TextArea`, `Chip`, `Checkbox`, `RadioGroup`) 
 | `OtpInput` | One box per character, one hidden field. Paste, delete and SMS autofill work; boxes stay left to right |
 | `RichTextEditor`, `RichTextLinkDialog` | HTML editor in a WebView (`react-native-pell-rich-editor`). Border, label and error follow `Input`. Image insertion is the `onPickImage` prop, so the kit has no image picker dependency. The link dialog is react-hook-form and zod. Needs a native build |
 | `RichText` | Renders HTML as native text (`react-native-render-html`). It registers `<font>` (written by the editor for colored and resized selections) and scales the line height of text with its own size. Its tag styles, the editor's toolbar, sizes and colors are in `lib/constants/richTextConfig.ts`; fonts come from `fontFamilies` |
+| `CameraModal`, `CameraPermissionPrompt`, `MediaPreview` | Full-screen camera (`expo-camera`): photo or video, front or back, optional gallery (`pickMedia`) and preview. The screen inside the `Modal` mounts per open, so its state resets. A mode switch remounts `CameraView` so `onCameraReady` fires again. Needs a native build |
+| `ScannerModal` | Full-screen QR or barcode reader. It only reports `{ data, type }` through `onScan`, once per cooldown. Shares the permission prompt with `CameraModal` |
 | `Dropdown` | A panel under or over a trigger; flips when there is no room. A select is a Dropdown with rows |
 | `Modal` | `center`, `sheet`, `fullscreen` and `drawer` (left or right, width in percent) |
 | `Toast` | `toast.success/error/warning/info/show/dismiss`; `<ToastHost />` mounted once |

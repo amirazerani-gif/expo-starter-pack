@@ -16,11 +16,9 @@
  *
  *   // images: the editor does not pick them, you do
  *   <RichTextEditor onPickImage={async () => {
- *     const result = await ImagePicker.launchImageLibraryAsync({
- *       mediaTypes: ["images"], quality: 0.6, base64: true });
- *     const asset = result.assets?.[0];
+ *     const [asset] = await pickMedia({ type: "image", base64: true });
  *     return asset?.base64
- *       ? { base64: asset.base64, mimeType: asset.mimeType ?? undefined }
+ *       ? { base64: asset.base64, mimeType: asset.mimeType }
  *       : null;
  *   }} ... />
  *

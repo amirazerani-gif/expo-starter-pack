@@ -8,6 +8,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CameraModal, type CameraMode } from "@/components/ui/cameraModal";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Chip } from "@/components/ui/chip";
@@ -19,6 +20,7 @@ import { RefreshScrollView } from "@/components/ui/refreshScrollView";
 import { Modal, type ModalProps } from "@/components/ui/modal";
 import { OtpInput } from "@/components/ui/otpInput";
 import { RadioGroup } from "@/components/ui/radioGroup";
+import { ScannerModal, type ScanResult } from "@/components/ui/scannerModal";
 import { RichText } from "@/components/ui/richText";
 import { RichTextEditor } from "@/components/ui/richTextEditor";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -26,9 +28,11 @@ import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { TextArea } from "@/components/ui/textArea";
 import { toast } from "@/components/ui/toast";
+import { pickMedia } from "@/lib/media/pickMedia";
+import type { MediaAsset } from "@/lib/media/types";
 import { palette, useTheme } from "@/theme";
 import React, { useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Image, ScrollView, View } from "react-native";
 
 // ─── Layout helpers ─────────────────────────────────────────────
 function Stack({ children }: { children: React.ReactNode }) {
@@ -761,9 +765,6 @@ function OtpDemo() {
   );
 }
 
-const DEMO_IMAGE =
-  "iVBORw0KGgoAAAANSUhEUgAAAHgAAAA8CAIAAAAiz+n/AAAAn0lEQVR42u3QIQ2AQAAF0MuCvwSMAkQ4wYhAAgQxqMNoQAUkFk2HrxBvewleqWOLDfMSu4819lx7rDunWL+9sSJatGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1a9L+iP7YqylY2tfIRAAAAAElFTkSuQmCC";
-
 const DEMO_HTML =
   "<p>Select a word and use the <b>toolbar</b>: <i>italic</i>, <u>underline</u>, a list, a link, a color or a size.</p><ul><li>One</li><li>Two</li></ul>";
 
@@ -804,10 +805,12 @@ function RichTextDemo() {
             value={html}
             onChange={setHtml}
             scrollViewRef={scrollRef}
-            onPickImage={async () => ({
-              base64: DEMO_IMAGE,
-              mimeType: "image/png",
-            })}
+            onPickImage={async () => {
+              const [asset] = await pickMedia({ type: "image", base64: true });
+              return asset?.base64
+                ? { base64: asset.base64, mimeType: asset.mimeType }
+                : null;
+            }}
           />
           <Button title="Done" onPress={() => setOpen(false)} />
         </ScrollView>
@@ -999,6 +1002,134 @@ function RefreshScrollDemo() {
   );
 }
 
+function Thumbs({ assets }: { assets: MediaAsset[] }) {
+  const { radius, spacing } = useTheme();
+  if (assets.length === 0) return null;
+  return (
+    <Row>
+      {assets.map((asset) =>
+        asset.type === "image" ? (
+          <Image
+            key={asset.uri}
+            source={{ uri: asset.uri }}
+            style={{ width: 72, height: 72, borderRadius: radius.md }}
+          />
+        ) : (
+          <Text key={asset.uri} size="xs" dim style={{ padding: spacing.sm }}>
+            {`Video ${Math.round(asset.duration ?? 0)}s`}
+          </Text>
+        ),
+      )}
+    </Row>
+  );
+}
+
+function PickMediaDemo() {
+  const [type, setType] = useState<"image" | "video" | "all">("image");
+  const [multiple, setMultiple] = useState(false);
+  const [assets, setAssets] = useState<MediaAsset[]>([]);
+  return (
+    <Stack>
+      <RadioGroup
+        label="type"
+        direction="horizontal"
+        value={type}
+        onChange={setType}
+        options={[
+          { value: "image", label: "image" },
+          { value: "video", label: "video" },
+          { value: "all", label: "all" },
+        ]}
+      />
+      <Switch label="multiple" value={multiple} onValueChange={setMultiple} />
+      <Button
+        title="Pick from the gallery"
+        variant="outline"
+        onPress={async () => {
+          const picked = await pickMedia({ type, multiple });
+          if (picked.length > 0) setAssets(picked);
+        }}
+      />
+      <Thumbs assets={assets} />
+    </Stack>
+  );
+}
+
+function CameraDemo() {
+  const [open, setOpen] = useState(false);
+  const [modes, setModes] = useState<"photo" | "both">("photo");
+  const [preview, setPreview] = useState(false);
+  const [gallery, setGallery] = useState(false);
+  const [assets, setAssets] = useState<MediaAsset[]>([]);
+  const cameraModes: CameraMode[] =
+    modes === "both" ? ["photo", "video"] : ["photo"];
+  return (
+    <Stack>
+      <RadioGroup
+        label="modes"
+        direction="horizontal"
+        value={modes}
+        onChange={setModes}
+        options={[
+          { value: "photo", label: "photo" },
+          { value: "both", label: "photo and video" },
+        ]}
+      />
+      <Switch label="preview" value={preview} onValueChange={setPreview} />
+      <Switch label="gallery" value={gallery} onValueChange={setGallery} />
+      <Button
+        title="Open the camera"
+        variant="outline"
+        onPress={() => setOpen(true)}
+      />
+      <Thumbs assets={assets} />
+      <CameraModal
+        visible={open}
+        onClose={() => setOpen(false)}
+        onCapture={setAssets}
+        modes={cameraModes}
+        preview={preview}
+        gallery={gallery}
+      />
+    </Stack>
+  );
+}
+
+function ScannerDemo() {
+  const [variant, setVariant] = useState<"qr" | "barcode" | null>(null);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  return (
+    <Stack>
+      <Row>
+        <Button
+          title="Scan a QR code"
+          variant="outline"
+          fullWidth={false}
+          onPress={() => setVariant("qr")}
+        />
+        <Button
+          title="Scan a barcode"
+          variant="outline"
+          fullWidth={false}
+          onPress={() => setVariant("barcode")}
+        />
+      </Row>
+      {result ? (
+        <Card>
+          <Text semibold>{result.type}</Text>
+          <Text dim>{result.data}</Text>
+        </Card>
+      ) : null}
+      <ScannerModal
+        visible={variant !== null}
+        variant={variant ?? "qr"}
+        onClose={() => setVariant(null)}
+        onScan={setResult}
+      />
+    </Stack>
+  );
+}
+
 /** Demo per ComponentDoc id. A missing entry just shows no examples. */
 export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   theme: ThemeDemo,
@@ -1021,7 +1152,10 @@ export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   otpInput: OtpDemo,
   richTextEditor: RichTextDemo,
   richText: RichTextRenderDemo,
+  pickMedia: PickMediaDemo,
   dropdown: DropdownDemo,
   modal: ModalDemo,
+  cameraModal: CameraDemo,
+  scannerModal: ScannerDemo,
   toast: ToastDemo,
 };
