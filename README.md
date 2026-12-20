@@ -495,13 +495,14 @@ Everything is imported from `components/ui` and styled from the theme, so the co
 | Group | Components |
 |---|---|
 | Foundations | `theme` tokens, `Text` and typography, the shared control size scale |
-| Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip`, `SocialButtons`, `OtpInput` |
-| Display | `Card`, `Icon`, `Badge`, `Avatar`, `Skeleton`, `List`, `RefreshScrollView` |
+| Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip`, `SocialButtons`, `OtpInput`, `RichTextEditor` |
+| Display | `Card`, `Icon`, `Badge`, `Avatar`, `Skeleton`, `List`, `RefreshScrollView`, `RichText` |
 | Overlays | `Dropdown`, `Modal`, `Toast` |
 
 - **Rebrand:** edit the colors, radius and spacing in `theme/tokens.ts`.
 - **Change the font:** list your font files in `appFonts` and map them to weights in `fontFamilies`, both in `theme/typography.ts`. Set `defaultFamily` to choose the family every component uses.
 - **Resize the kit:** the control heights live in `theme/sizes.ts`.
+- **Rich text:** `RichTextEditor` is a WebView editor that produces HTML, and `RichText` renders it. The toolbar buttons, font sizes, preset colors and tag styles are in `lib/constants/richTextConfig.ts`. They use `react-native-pell-rich-editor`, `react-native-webview` and `react-native-render-html`, which contain native code, so rebuild the app after installing them. The editor does not pick images: pass `onPickImage` (the image button shows only then).
 
 Props, signatures and live examples for every component are on the Home tab, and the standards behind them are in [ARCHITECTURE.md](./ARCHITECTURE.md#components-and-theme).
 

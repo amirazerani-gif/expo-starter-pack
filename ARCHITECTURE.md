@@ -484,6 +484,8 @@ Every control (`Button`, `Input`, `TextArea`, `Chip`, `Checkbox`, `RadioGroup`) 
 | `List` | FlatList with loading, empty and error states, pull to refresh and tuned performance settings. Infinite scroll or manual pages. Takes state as props; never fetches |
 | `RefreshScrollView` | ScrollView with themed pull to refresh built in. Shares `useRefreshControl` with `List` |
 | `OtpInput` | One box per character, one hidden field. Paste, delete and SMS autofill work; boxes stay left to right |
+| `RichTextEditor`, `RichTextLinkDialog` | HTML editor in a WebView (`react-native-pell-rich-editor`). Border, label and error follow `Input`. Image insertion is the `onPickImage` prop, so the kit has no image picker dependency. The link dialog is react-hook-form and zod. Needs a native build |
+| `RichText` | Renders HTML as native text (`react-native-render-html`). It registers `<font>` (written by the editor for colored and resized selections) and scales the line height of text with its own size. Its tag styles, the editor's toolbar, sizes and colors are in `lib/constants/richTextConfig.ts`; fonts come from `fontFamilies` |
 | `Dropdown` | A panel under or over a trigger; flips when there is no room. A select is a Dropdown with rows |
 | `Modal` | `center`, `sheet`, `fullscreen` and `drawer` (left or right, width in percent) |
 | `Toast` | `toast.success/error/warning/info/show/dismiss`; `<ToastHost />` mounted once |

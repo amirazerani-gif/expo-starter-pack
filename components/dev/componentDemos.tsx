@@ -19,14 +19,16 @@ import { RefreshScrollView } from "@/components/ui/refreshScrollView";
 import { Modal, type ModalProps } from "@/components/ui/modal";
 import { OtpInput } from "@/components/ui/otpInput";
 import { RadioGroup } from "@/components/ui/radioGroup";
+import { RichText } from "@/components/ui/richText";
+import { RichTextEditor } from "@/components/ui/richTextEditor";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { TextArea } from "@/components/ui/textArea";
 import { toast } from "@/components/ui/toast";
 import { palette, useTheme } from "@/theme";
-import React, { useState } from "react";
-import { View } from "react-native";
+import React, { useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
 
 // ─── Layout helpers ─────────────────────────────────────────────
 function Stack({ children }: { children: React.ReactNode }) {
@@ -759,6 +761,75 @@ function OtpDemo() {
   );
 }
 
+const DEMO_IMAGE =
+  "iVBORw0KGgoAAAANSUhEUgAAAHgAAAA8CAIAAAAiz+n/AAAAn0lEQVR42u3QIQ2AQAAF0MuCvwSMAkQ4wYhAAgQxqMNoQAUkFk2HrxBvewleqWOLDfMSu4819lx7rDunWL+9sSJatGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1atGjRokWLFi1a9L+iP7YqylY2tfIRAAAAAElFTkSuQmCC";
+
+const DEMO_HTML =
+  "<p>Select a word and use the <b>toolbar</b>: <i>italic</i>, <u>underline</u>, a list, a link, a color or a size.</p><ul><li>One</li><li>Two</li></ul>";
+
+function RichTextDemo() {
+  const [open, setOpen] = useState(false);
+  const [html, setHtml] = useState(DEMO_HTML);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  return (
+    <Stack>
+      <Caption>
+        The editor opens in a full-screen modal. What you write is shown below
+        with RichText.
+      </Caption>
+      <Button
+        title="Open the editor"
+        variant="outline"
+        onPress={() => setOpen(true)}
+      />
+      <Card>
+        <RichText html={html} horizontalPadding={64} />
+      </Card>
+      <Modal
+        visible={open}
+        onClose={() => setOpen(false)}
+        variant="fullscreen"
+        title="RichTextEditor"
+        contentPadding={0}
+      >
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, gap: 12 }}
+        >
+          <RichTextEditor
+            label="Description"
+            hint="The image button appears because onPickImage is passed"
+            placeholder="Write something"
+            value={html}
+            onChange={setHtml}
+            scrollViewRef={scrollRef}
+            onPickImage={async () => ({
+              base64: DEMO_IMAGE,
+              mimeType: "image/png",
+            })}
+          />
+          <Button title="Done" onPress={() => setOpen(false)} />
+        </ScrollView>
+      </Modal>
+    </Stack>
+  );
+}
+
+const SAMPLE_HTML =
+  '<p>Plain text with <strong>bold</strong>, <em>italic</em> and <a href="https://expo.dev">a link</a>.</p><ul><li>A bullet</li><li>Another bullet</li></ul><ol><li>First</li><li>Second</li></ol><blockquote>A quoted line.</blockquote><hr/><p style="text-align:center">Centered text</p>';
+
+function RichTextRenderDemo() {
+  return (
+    <Stack>
+      <Caption>An HTML string rendered as native text</Caption>
+      <Card>
+        <RichText html={SAMPLE_HTML} horizontalPadding={64} />
+      </Card>
+    </Stack>
+  );
+}
+
 type ListCase = "infinite" | "pages" | "empty" | "error";
 const LIST_CASES: ListCase[] = ["infinite", "pages", "empty", "error"];
 const LIST_TOTAL = 35;
@@ -948,6 +1019,8 @@ export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   list: ListDemo,
   refreshScrollView: RefreshScrollDemo,
   otpInput: OtpDemo,
+  richTextEditor: RichTextDemo,
+  richText: RichTextRenderDemo,
   dropdown: DropdownDemo,
   modal: ModalDemo,
   toast: ToastDemo,

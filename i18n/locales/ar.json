@@ -65,6 +65,17 @@
     "message": "هذه الشاشة غير موجودة.",
     "home": "الانتقال إلى الشاشة الرئيسية"
   },
+  "richText": {
+    "insertLink": "إدراج رابط",
+    "linkText": "نص الرابط",
+    "linkTextPlaceholder": "مثال: معرض أعمالي",
+    "linkTextRequired": "نص الرابط مطلوب",
+    "url": "عنوان الويب",
+    "urlInvalid": "أدخل عنوان ويب يبدأ بـ http:// أو https://",
+    "insert": "إدراج",
+    "textColor": "لون النص",
+    "applyColor": "تطبيق اللون"
+  },
   "dev": {
     "dashboard": {
       "itemsTitle": "العناصر",
@@ -484,6 +495,12 @@
       },
       "refreshScrollView": {
         "description": "ScrollView مع السحب للتحديث مدمجًا، بتنسيق السمة نفسه. تقبل كل خصائص ScrollView إضافة إلى onRefresh. أعد الوعد من onRefresh كما يفعل refetch، لكي يتبع مؤشر التحديث السحب فقط وليس إعادة الجلب في الخلفية. بلا onRefresh تكون ScrollView عادية. وللمجموعات الطويلة استخدم List."
+      },
+      "richTextEditor": {
+        "description": "محرر نص منسق للنماذج ينتج نص HTML: غامق ومائل ومسطر وقوائم ومحاذاة وروابط ولون الخط وحجمه، وصور عند تمرير onPickImage. يعمل داخل WebView، لذا يحتاج إلى بناء أصلي جديد مع react-native-pell-rich-editor وreact-native-webview. الحد والعنوان والخطأ بنفس تنسيق Input. الأزرار والأحجام والألوان تُضبط في lib/constants/richTextConfig.ts. اختر حجم الخط أو لونه مع تحديد نص لتغييره، أو دون تحديد لتطبيقه على ما تكتبه بعد ذلك. مرّر ScrollView المستضيف في scrollViewRef لتبقى علامة الكتابة فوق لوحة المفاتيح."
+      },
+      "richText": {
+        "description": "يعرض نص HTML كنص أصلي: ما أنتجه RichTextEditor أو ما يرسله الخادم. أنماط الوسوم في lib/constants/richTextConfig.ts والخطوط من theme/typography.ts. تُفتح الروابط عبر Linking. ويفهم أيضًا وسوم font التي يكتبها المحرر ويُبقي ارتفاع السطر متناسبًا مع أحجام الخط المخصصة. يعرض الـ HTML كما وصل، فلا تعرض أبدًا HTML من مصدر غير موثوق."
       }
     }
   }

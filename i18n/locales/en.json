@@ -65,6 +65,17 @@
     "message": "This screen doesn't exist.",
     "home": "Go to home screen!"
   },
+  "richText": {
+    "insertLink": "Insert link",
+    "linkText": "Link text",
+    "linkTextPlaceholder": "e.g. My portfolio",
+    "linkTextRequired": "Link text is required",
+    "url": "Web address",
+    "urlInvalid": "Enter a web address starting with http:// or https://",
+    "insert": "Insert",
+    "textColor": "Text color",
+    "applyColor": "Apply color"
+  },
   "dev": {
     "dashboard": {
       "itemsTitle": "Items",
@@ -484,6 +495,12 @@
       },
       "refreshScrollView": {
         "description": "A ScrollView with pull to refresh built in, themed like the rest of the kit. It takes every ScrollView prop plus onRefresh. Return the promise from onRefresh, as refetch does, so the spinner follows only a pull and not background refetches. Without onRefresh it is a plain ScrollView. For a long collection use List."
+      },
+      "richTextEditor": {
+        "description": "A rich text editor for forms that produces an HTML string: bold, italic, underline, bullets, alignment, links, text color and font size, and images when you pass onPickImage. It runs in a WebView, so it needs a native build with react-native-pell-rich-editor and react-native-webview. The border, label and error follow Input. The buttons, sizes and colors are set in lib/constants/richTextConfig.ts. Pick a font size or color with some text selected to change it, or with nothing selected to apply it to what you type next. Pass the host ScrollView as scrollViewRef so the caret stays above the keyboard."
+      },
+      "richText": {
+        "description": "Shows an HTML string as native text: what RichTextEditor produced, or what your backend sends. Tag styles are in lib/constants/richTextConfig.ts and the fonts come from theme/typography.ts. Links open through Linking. It also understands the font tags the editor writes and keeps the line height in step with custom font sizes. It shows the HTML as received, so never render HTML you do not trust."
       }
     }
   }

@@ -188,6 +188,26 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
   label? hint? error? disabled? autoFocus?
 />`,
   },
+  {
+    id: "richTextEditor",
+    group: "controls",
+    title: "RichTextEditor",
+    import: 'import { RichTextEditor } from "@/components/ui/richTextEditor";',
+    description: t("dev.docs.richTextEditor.description"),
+    signature: `<RichTextEditor
+  value: string                       // the starting HTML
+  onChange: (html: string) => void
+  onFocus? onBlur? label? hint? error? placeholder? disabled?
+  minHeight?: number                  // default 140
+  onPickImage?: () => Promise<{ base64: string; mimeType?: string } | null>
+  scrollViewRef?: RefObject<ScrollView | null>
+  containerStyle?
+/>
+ref: { focus(), blur(), setContent(html) }
+
+// buttons, font sizes, colors, body size
+lib/constants/richTextConfig.ts`,
+  },
 
   // ─── Display ──────────────────────────────────────────────────
   {
@@ -286,6 +306,20 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
   onRefresh?: () => void | Promise<unknown>
   ...ScrollView props
 />`,
+  },
+  {
+    id: "richText",
+    group: "display",
+    title: "RichText",
+    import: 'import { RichText } from "@/components/ui/richText";',
+    description: t("dev.docs.richText.description"),
+    signature: `<RichText
+  html: string
+  horizontalPadding?: number          // default 0
+/>
+
+// tag styles, fonts, renderer props
+lib/constants/richTextConfig.ts`,
   },
 
   // ─── Overlays ─────────────────────────────────────────────────
