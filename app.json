@@ -64,6 +64,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location to place a pin on the map."
+        }
       ]
     ],
     "experiments": {

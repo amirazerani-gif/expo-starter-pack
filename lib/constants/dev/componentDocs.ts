@@ -216,18 +216,39 @@ lib/constants/richTextConfig.ts`,
     import: 'import { pickMedia } from "@/lib/media/pickMedia";',
     description: t("dev.docs.pickMedia.description"),
     signature: `const assets = await pickMedia({
-  type?: "image" | "video" | "all"    // default "image"
-  multiple?: boolean  limit?: number  // limit 0 = no limit
+  type?: "image" | "video" | "all" | "file"   // default "image"
+  multiple?: boolean  limit?: number  // limit 0 = no limit (not for files)
   quality?: number                    // 0 to 1, default 0.8
   base64?: boolean                    // images only
   maxDuration?: number                // video, seconds
+  mimeTypes?: string[]                // files only, default any
 })  // MediaAsset[]  ([] if cancelled)
 
-MediaAsset { uri, type, width?, height?, mimeType?, fileName?,
-             fileSize?, duration?, base64? }`,
+MediaAsset { uri, type: "image" | "video" | "file", width?, height?,
+             mimeType?, fileName?, fileSize?, duration?, base64? }`,
   },
 
   // ─── Display ──────────────────────────────────────────────────
+  {
+    id: "mapDisplay",
+    group: "display",
+    title: "MapDisplay",
+    import: 'import { MapDisplay } from "@/components/ui/mapDisplay";',
+    description: t("dev.docs.mapDisplay.description"),
+    signature: `<MapDisplay
+  pin?: { lat, lng } | null
+  center?: { lat, lng }               // default: the pin
+  zoom?: number
+  height?: number | "fill"            // default 200
+  interactive?: boolean               // drag and zoom, default false
+  editable?: boolean                  // tap or drag moves the pin
+  onPinChange?: (point) => void
+  pinColor?: string                   // default theme.primary
+  ref: { flyTo(lat, lng) }
+/>
+
+// tile server, attribution, zooms: lib/constants/mapConfig.ts`,
+  },
   {
     id: "card",
     group: "display",
@@ -424,6 +445,24 @@ useDropdown() -> { close }                          // for custom rows`,
 />
 
 // needs the expo-camera plugin in app.json (new native build)`,
+  },
+  {
+    id: "mapPickerModal",
+    group: "overlays",
+    title: "MapPickerModal",
+    import: 'import { MapPickerModal } from "@/components/ui/mapPickerModal";',
+    description: t("dev.docs.mapPickerModal.description"),
+    signature: `<MapPickerModal
+  visible onClose
+  onConfirm: (place: { lat, lng, address? }) => void
+  initial?: { lat, lng }              // the pin starts here
+  locate?: boolean                    // locate-me button, default false
+  search?: boolean                    // search box, default false
+  address?: boolean                   // look up an address, default false
+  title?: string  pinColor?: string
+/>
+
+// locate, search and address need the expo-location plugin (new native build)`,
   },
   {
     id: "toast",

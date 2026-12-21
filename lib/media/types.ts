@@ -1,15 +1,18 @@
 /**
  * lib/media/types.ts
- * What every media source of the template returns: pickMedia, and the
- * CameraModal for both a captured photo or video and a gallery pick.
+ * What every media source of the template returns: pickMedia (gallery and
+ * files), and the CameraModal for both a captured photo or video and a
+ * gallery pick.
  */
-export type MediaKind = "image" | "video";
+export type MediaKind = "image" | "video" | "file";
 
 export interface MediaAsset {
   /** A file URI. On native it is a temporary file; copy it to keep it. */
   uri: string;
   type: MediaKind;
+  /** Images and videos only. */
   width?: number;
+  /** Images and videos only. */
   height?: number;
   mimeType?: string;
   fileName?: string;

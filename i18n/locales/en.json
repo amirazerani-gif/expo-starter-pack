@@ -97,6 +97,19 @@
     "pointAtBarcode": "Point the camera at a barcode",
     "cameraAccess": "Allow camera access to take photos and record video."
   },
+  "map": {
+    "webUnavailable": "Maps are not available on the web.",
+    "loadFailed": "The map could not load. Check your connection.",
+    "pickLocation": "Pick a location",
+    "tapHint": "Tap the map to place a pin.",
+    "findingAddress": "Finding the address…",
+    "locateMe": "Use my location",
+    "locationFailed": "Could not get your location. Check that location access is allowed.",
+    "search": "Search",
+    "searchPlaceholder": "Search for a place or an address",
+    "noResults": "No place found. Try another search.",
+    "confirm": "Confirm location"
+  },
   "dev": {
     "dashboard": {
       "itemsTitle": "Items",
@@ -531,6 +544,12 @@
       },
       "scannerModal": {
         "description": "A full-screen QR or barcode scanner. It passes whatever it reads to the parent through onScan and does nothing else."
+      },
+      "mapDisplay": {
+        "description": "A map with an optional pin, built on Leaflet in a WebView. No API key, but it needs the network. It is still by default and lets touches pass to the screen behind it, so it can sit inside a ScrollView; switch on interactive to let the user drag and zoom, or editable to let a tap or a drag move the pin. Tile server, attribution and zoom levels are in lib/constants/mapConfig.ts."
+      },
+      "mapPickerModal": {
+        "description": "A full-screen map where the user places a pin and confirms it. Optional locate-me button, place search and street address lookup. It hands { lat, lng, address? } to the parent and does nothing else. The location features use expo-location and need its plugin in app.json."
       }
     }
   }

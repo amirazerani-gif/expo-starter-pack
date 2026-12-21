@@ -15,6 +15,11 @@ import { Chip } from "@/components/ui/chip";
 import { Dropdown, DropdownItem } from "@/components/ui/dropdown";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { MapDisplay } from "@/components/ui/mapDisplay";
+import {
+  MapPickerModal,
+  type PickedLocation,
+} from "@/components/ui/mapPickerModal";
 import { List } from "@/components/ui/list";
 import { RefreshScrollView } from "@/components/ui/refreshScrollView";
 import { Modal, type ModalProps } from "@/components/ui/modal";
@@ -1016,7 +1021,9 @@ function Thumbs({ assets }: { assets: MediaAsset[] }) {
           />
         ) : (
           <Text key={asset.uri} size="xs" dim style={{ padding: spacing.sm }}>
-            {`Video ${Math.round(asset.duration ?? 0)}s`}
+            {asset.type === "video"
+              ? `Video ${Math.round(asset.duration ?? 0)}s`
+              : `${asset.fileName ?? "File"} · ${Math.round((asset.fileSize ?? 0) / 1024)} KB`}
           </Text>
         ),
       )}
@@ -1025,7 +1032,7 @@ function Thumbs({ assets }: { assets: MediaAsset[] }) {
 }
 
 function PickMediaDemo() {
-  const [type, setType] = useState<"image" | "video" | "all">("image");
+  const [type, setType] = useState<"image" | "video" | "all" | "file">("image");
   const [multiple, setMultiple] = useState(false);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   return (
@@ -1039,11 +1046,12 @@ function PickMediaDemo() {
           { value: "image", label: "image" },
           { value: "video", label: "video" },
           { value: "all", label: "all" },
+          { value: "file", label: "file" },
         ]}
       />
       <Switch label="multiple" value={multiple} onValueChange={setMultiple} />
       <Button
-        title="Pick from the gallery"
+        title="Pick"
         variant="outline"
         onPress={async () => {
           const picked = await pickMedia({ type, multiple });
@@ -1090,6 +1098,62 @@ function CameraDemo() {
         modes={cameraModes}
         preview={preview}
         gallery={gallery}
+      />
+    </Stack>
+  );
+}
+
+function MapDisplayDemo() {
+  const [interactive, setInteractive] = useState(false);
+  return (
+    <Stack>
+      <Switch
+        label="interactive"
+        value={interactive}
+        onValueChange={setInteractive}
+      />
+      <MapDisplay
+        pin={{ lat: 48.8584, lng: 2.2945 }}
+        interactive={interactive}
+        height={200}
+      />
+    </Stack>
+  );
+}
+
+function MapPickerDemo() {
+  const [open, setOpen] = useState(false);
+  const [locate, setLocate] = useState(true);
+  const [search, setSearch] = useState(true);
+  const [address, setAddress] = useState(true);
+  const [place, setPlace] = useState<PickedLocation | null>(null);
+  return (
+    <Stack>
+      <Switch label="locate" value={locate} onValueChange={setLocate} />
+      <Switch label="search" value={search} onValueChange={setSearch} />
+      <Switch label="address" value={address} onValueChange={setAddress} />
+      <Button
+        title="Pick a location"
+        variant="outline"
+        onPress={() => setOpen(true)}
+      />
+      {place ? (
+        <>
+          <Caption>
+            {place.address ??
+              `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`}
+          </Caption>
+          <MapDisplay pin={place} height={160} />
+        </>
+      ) : null}
+      <MapPickerModal
+        visible={open}
+        onClose={() => setOpen(false)}
+        onConfirm={setPlace}
+        initial={place}
+        locate={locate}
+        search={search}
+        address={address}
       />
     </Stack>
   );
@@ -1156,6 +1220,8 @@ export const COMPONENT_DEMOS: Record<string, React.ComponentType> = {
   dropdown: DropdownDemo,
   modal: ModalDemo,
   cameraModal: CameraDemo,
+  mapDisplay: MapDisplayDemo,
+  mapPickerModal: MapPickerDemo,
   scannerModal: ScannerDemo,
   toast: ToastDemo,
 };
