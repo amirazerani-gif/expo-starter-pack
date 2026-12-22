@@ -30,6 +30,11 @@ const COMMANDS = [
     summary: "Validate the EXPO_PUBLIC_* variables, or turn that on or off",
   },
   {
+    name: "configure",
+    file: "./commands/configure/index.mjs",
+    summary: "Remove the example and the optional features you do not want",
+  },
+  {
     name: "gen-api",
     file: "./commands/gen-api.mjs",
     summary: "Regenerate api/schema.d.ts from the OpenAPI spec",

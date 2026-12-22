@@ -15,7 +15,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `npm run check -- --skip doctor` when offline (expo-doctor needs internet); `--json` writes `check-report.json`
 - `npm run cli` lists the script commands; `npm run cli -- help <command>` shows a command's options
 - `npm run lang` lists the app languages and checks them; `-- add <code>` and `-- remove <code>` change them (see "Text and languages")
-- `npm run strip-example` removes the example app (see "dev folders")
+- `npm run configure` removes the example app and the optional features you do not want (`-- --remove social,analytics,advanced-ui --yes` in a script, `-- --dry-run` to preview). `npm run strip-example` removes the example alone (see "dev folders")
 
 ## Layout
 
@@ -63,6 +63,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Scrollable screens under the tab bar reserve `insets.bottom + TAB_BAR_CLEARANCE`.
 - Lists: use `<List />` from `components/ui/list` for any scrolling collection. Pass the query's state as props (`isLoading`, `isError`, `hasNextPage`, `isFetchingNextPage`, `isFetchNextPageError`) and `refetch` as `onRefresh`; do not use a bare `FlatList`. Use `mode="pages"` for numbered pages.
 - Refreshable screens that are not lists use `<RefreshScrollView onRefresh={refetch} />` instead of a bare `ScrollView`. Both it and `List` get their pull to refresh from `hooks/core/useRefreshControl`.
+- The UI kit has an essential part and an advanced part (rich text, camera, scanner, media picking, maps). An essential component must never import an advanced one or its packages: `configure` removes the advanced part by deleting files, so such an import would break the type-check. A new advanced file goes in `ADVANCED_FILES` in `scripts/commands/configure/recipes/advancedUi.mjs`.
 - Rich text: edit with `<RichTextEditor />` and show HTML with `<RichText />`. Toolbar buttons, font sizes, preset colors, the body size and the tag styles are in `lib/constants/richTextConfig.ts`; change them there, not in the components. The editor never imports an image picker: the screen passes `onPickImage`. The editor's toolbar re-renders only when its `style` prop changes identity, so do not memoize that object. The renderer must know every tag the editor can write (it registers `<font>`); an unknown tag is dropped together with its text.
 - Media: pick from the gallery or the file browser with `pickMedia` from `@/lib/media/pickMedia` (`type` is `image`, `video`, `all` or `file`; a function, no permission needed). Use `<CameraModal />` to take photos or video and `<ScannerModal />` to read codes; both only hand the result to the screen through `onCapture` or `onScan`, so do not add upload or lookup logic to them. Camera access goes through `useCameraAccess`.
 - Maps: show a map with `<MapDisplay />` and pick a point with `<MapPickerModal />` (`locate`, `search` and `address` are opt-in). Tile server, attribution and zooms are only in `lib/constants/mapConfig.ts`. Position, place search and address lookup are the functions in `lib/location/location.ts`; do not call `expo-location` from a component.
@@ -108,8 +109,9 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `scripts/cli.mjs` is the one entry point. A command is a module in `scripts/commands/` that default-exports `async main(argv)` returning the exit code and exports its `help` text; register it in `COMMANDS` in `cli.mjs`.
 - A check for `npm run check` is one file in `scripts/commands/check/checks/` that default-exports `{ id, name, command, blocking, expectedMs, run }`, listed in `checks/index.mjs`. `run` returns `passed()`, `failed()` or `couldNotRun()` from `result.mjs`.
 - Shared helpers (colours, argument parsing, paths, git) are in `scripts/lib/`. Parse arguments with `parse()` from `lib/args.mjs`.
-- Scripts are plain `.mjs` on Node built-ins: no dependencies and no build step. Keep them that way.
+- Scripts are plain `.mjs` on Node built-ins: no dependencies and no build step. Keep them that way. The one exception is the languages recipe of `configure`, which loads the project's own `typescript` while it runs to read the code it rewrites.
 - `scripts/commands/release.mjs` is for maintainers and is not part of the published template.
+- `npm run configure` removes optional features using the recipes in `scripts/commands/configure/recipes/`. When you add a file, an import, an environment variable, a package or a doc section that belongs to social login, analytics or the advanced UI kit, add it to that feature's recipe too. Recipe edits are exact: a `find` that no longer matches stops the run, so update it when you change the text it targets.
 
 ## The `dev` folders
 

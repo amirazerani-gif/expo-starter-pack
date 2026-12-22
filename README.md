@@ -61,11 +61,13 @@ The mock returns canned responses and stores nothing: any credentials work, and 
 Everything that exists only to teach lives in folders named `dev`: the Home and Data screens, the demo dashboard, the guide's components and its text. When you are ready to build your own app, run:
 
 ```bash
-npm run strip-example -- --dry-run   # preview, changes nothing
-npm run strip-example                # preview, confirm, strip, type-check
+npm run configure -- --dry-run   # preview, changes nothing
+npm run configure                # checklist, preview, confirm, apply, type-check
 ```
 
 It deletes the example, removes the resources nothing uses afterwards, and leaves a Hello world Home screen and a Hello dashboard behind. It refuses to run unless your git working tree is clean, so `git restore . && git clean -fd` undoes it. (The `--` passes the flag through npm to the script.) Projects created with the template start with a clean tree, because `create-expo-app` makes the first commit.
+
+`configure` also asks which optional features to keep: **languages** (English and Arabic, the language picker and right-to-left support), **social login**, **analytics** and the **advanced UI kit** (rich text, camera and scanner, media picking and maps; tick to keep, untick to remove). Removing the languages leaves an English-only, left-to-right app: every `t("key")` in the code is replaced by its English text (a text with a value becomes a template string), and the locale files, the language picker, the `lang` command and its check, the layout-direction code and the i18next packages go. The type-check afterwards confirms nothing was missed. A removed feature takes its files, its packages, its `app.json` entries, its `.env` variables and its documentation with it. Each package is checked against the code that is left, so a package another file still imports is kept. In a script, pass `--remove i18n,social,analytics,advanced-ui --yes`. Afterwards run `npm install` to update the lockfile, and rebuild the native app. `npm run strip-example` still removes the example alone.
 
 Afterwards, the README, this file's structure section and ARCHITECTURE.md still describe the example: update them for your app.
 
@@ -484,7 +486,7 @@ lib/
 openapi/openapi.yaml       Demo contract served by the mock
 scripts/
   cli.mjs                  The one entry point (npm run cli)
-  commands/                check/, env/ (the env rules), gen-api.mjs, strip-example.mjs
+  commands/                check/, env/ (the env rules), configure/, gen-api.mjs, strip-example.mjs
   lib/                     Helpers shared by the commands
 metro.config.js            Validates the environment before anything is bundled
 eslint.config.js           Lint rules (the Expo flat config)
@@ -498,18 +500,23 @@ Everything is imported from `components/ui` and styled from the theme, so the co
 | Group | Components |
 |---|---|
 | Foundations | `theme` tokens, `Text` and typography, the shared control size scale |
-| Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip`, `SocialButtons`, `OtpInput`, `RichTextEditor` |
-| Display | `Card`, `Icon`, `Badge`, `Avatar`, `Skeleton`, `List`, `RefreshScrollView`, `RichText` |
+| Controls | `Button`, `Input`, `TextArea`, `Switch`, `Checkbox`, `RadioGroup`, `Chip`, `SocialButtons`, `OtpInput` |
+| Display | `Card`, `Icon`, `Badge`, `Avatar`, `Skeleton`, `List`, `RefreshScrollView` |
 | Overlays | `Dropdown`, `Modal`, `Toast` |
 
 - **Rebrand:** edit the colors, radius and spacing in `theme/tokens.ts`.
 - **Change the font:** list your font files in `appFonts` and map them to weights in `fontFamilies`, both in `theme/typography.ts`. Set `defaultFamily` to choose the family every component uses.
 - **Resize the kit:** the control heights live in `theme/sizes.ts`.
+
+Props, signatures and live examples for every component are on the Home tab, and the standards behind them are in [ARCHITECTURE.md](./ARCHITECTURE.md#components-and-theme).
+
+### Advanced components
+
+These need a WebView, native modules or device permissions, so they are optional: `npm run configure` removes them together with their packages and `app.json` settings. The essential kit above never imports them. They are `RichTextEditor`, `RichText`, `pickMedia`, `CameraModal`, `ScannerModal`, `MapDisplay` and `MapPickerModal`.
+
 - **Rich text:** `RichTextEditor` is a WebView editor that produces HTML, and `RichText` renders it. The toolbar buttons, font sizes, preset colors and tag styles are in `lib/constants/richTextConfig.ts`. They use `react-native-pell-rich-editor`, `react-native-webview` and `react-native-render-html`, which contain native code, so rebuild the app after installing them. The editor does not pick images: pass `onPickImage` (the image button shows only then).
 - **Camera, gallery and scanner:** `pickMedia` (`lib/media/`) opens the gallery, or the file browser with `type: "file"`, and returns `MediaAsset[]`. `CameraModal` takes photos and video, flips the camera, and can open the gallery and a preview step. `ScannerModal` reads QR codes or barcodes and hands the result to your screen. They use `expo-camera`, `expo-image-picker` and `expo-video`, and the plugins in `app.json`, so run `npx expo install expo-camera expo-image-picker expo-video expo-document-picker` and rebuild the app. Change the permission texts in `app.json`.
 - **Maps:** `MapDisplay` shows a map with a pin (Leaflet in a WebView, no API key, needs the network). `MapPickerModal` is a full-screen picker with optional locate-me, search and street address, and returns `{ lat, lng, address? }`. The tile server, attribution and zoom levels are in `lib/constants/mapConfig.ts`; the default is the public OpenStreetMap server, which is for light use only, so point it at a tile provider before you ship. Locate, search and address use `expo-location` (`lib/location/`) and its plugin in `app.json`, so run `npx expo install expo-location` and rebuild the app.
-
-Props, signatures and live examples for every component are on the Home tab, and the standards behind them are in [ARCHITECTURE.md](./ARCHITECTURE.md#components-and-theme).
 
 ## Commands
 
@@ -522,7 +529,8 @@ Props, signatures and live examples for every component are on the Home tab, and
 | `npm run check:env` | Validate the `EXPO_PUBLIC_*` variables |
 | `npm run env:off`, `env:on`, `env:status` | Turn the environment validation off or on, or show its state |
 | `npm run lang` | List the app languages, check them, or `-- add fr` / `-- remove fr` (see [Languages](#languages)) |
-| `npm run strip-example` | Remove the example app (see above) |
+| `npm run configure` | Remove the example and the optional features you do not want (see above) |
+| `npm run strip-example` | Remove the example app alone (see above) |
 | `npm run cli` | List the script commands |
 | `npx tsc --noEmit` | The type-check alone |
 

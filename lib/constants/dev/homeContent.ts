@@ -174,6 +174,11 @@ app/(dashboard)/dev/      the demo mini app routes`,
       title: t("dev.home.content.groups.overlays.title"),
       text: t("dev.home.content.groups.overlays.text"),
     },
+    {
+      key: "advanced",
+      title: t("dev.home.content.groups.advanced.title"),
+      text: t("dev.home.content.groups.advanced.text"),
+    },
   ];
 
   return {

@@ -289,6 +289,10 @@
           "overlays": {
             "title": "Overlays",
             "text": "Panels and messages that appear above the screen."
+          },
+          "advanced": {
+            "title": "Advanced",
+            "text": "Optional components that need a WebView, native modules or permissions: rich text, camera, scanner, media picking and maps."
           }
         }
       }

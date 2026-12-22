@@ -188,67 +188,9 @@ CONTROL_BORDER 1 · DISABLED_OPACITY 0.5 · PRESSED_OPACITY 0.8`,
   label? hint? error? disabled? autoFocus?
 />`,
   },
-  {
-    id: "richTextEditor",
-    group: "controls",
-    title: "RichTextEditor",
-    import: 'import { RichTextEditor } from "@/components/ui/richTextEditor";',
-    description: t("dev.docs.richTextEditor.description"),
-    signature: `<RichTextEditor
-  value: string                       // the starting HTML
-  onChange: (html: string) => void
-  onFocus? onBlur? label? hint? error? placeholder? disabled?
-  minHeight?: number                  // default 140
-  onPickImage?: () => Promise<{ base64: string; mimeType?: string } | null>
-  scrollViewRef?: RefObject<ScrollView | null>
-  containerStyle?
-/>
-ref: { focus(), blur(), setContent(html) }
 
-// buttons, font sizes, colors, body size
-lib/constants/richTextConfig.ts`,
-  },
-
-  {
-    id: "pickMedia",
-    group: "controls",
-    title: "pickMedia",
-    import: 'import { pickMedia } from "@/lib/media/pickMedia";',
-    description: t("dev.docs.pickMedia.description"),
-    signature: `const assets = await pickMedia({
-  type?: "image" | "video" | "all" | "file"   // default "image"
-  multiple?: boolean  limit?: number  // limit 0 = no limit (not for files)
-  quality?: number                    // 0 to 1, default 0.8
-  base64?: boolean                    // images only
-  maxDuration?: number                // video, seconds
-  mimeTypes?: string[]                // files only, default any
-})  // MediaAsset[]  ([] if cancelled)
-
-MediaAsset { uri, type: "image" | "video" | "file", width?, height?,
-             mimeType?, fileName?, fileSize?, duration?, base64? }`,
-  },
 
   // ─── Display ──────────────────────────────────────────────────
-  {
-    id: "mapDisplay",
-    group: "display",
-    title: "MapDisplay",
-    import: 'import { MapDisplay } from "@/components/ui/mapDisplay";',
-    description: t("dev.docs.mapDisplay.description"),
-    signature: `<MapDisplay
-  pin?: { lat, lng } | null
-  center?: { lat, lng }               // default: the pin
-  zoom?: number
-  height?: number | "fill"            // default 200
-  interactive?: boolean               // drag and zoom, default false
-  editable?: boolean                  // tap or drag moves the pin
-  onPinChange?: (point) => void
-  pinColor?: string                   // default theme.primary
-  ref: { flyTo(lat, lng) }
-/>
-
-// tile server, attribution, zooms: lib/constants/mapConfig.ts`,
-  },
   {
     id: "card",
     group: "display",
@@ -346,20 +288,6 @@ MediaAsset { uri, type: "image" | "video" | "file", width?, height?,
   ...ScrollView props
 />`,
   },
-  {
-    id: "richText",
-    group: "display",
-    title: "RichText",
-    import: 'import { RichText } from "@/components/ui/richText";',
-    description: t("dev.docs.richText.description"),
-    signature: `<RichText
-  html: string
-  horizontalPadding?: number          // default 0
-/>
-
-// tag styles, fonts, renderer props
-lib/constants/richTextConfig.ts`,
-  },
 
   // ─── Overlays ─────────────────────────────────────────────────
   {
@@ -408,8 +336,102 @@ useDropdown() -> { close }                          // for custom rows`,
 </Modal>`,
   },
   {
-    id: "cameraModal",
+    id: "toast",
     group: "overlays",
+    title: "Toast",
+    import: 'import { toast, ToastHost } from "@/components/ui/toast";',
+    description: t("dev.docs.toast.description"),
+    signature: `toast.success(title, message?, extra?)
+toast.error(title, message?, extra?)
+toast.warning(title, message?, extra?)
+toast.info(title, message?, extra?)
+toast.show({ title, message?, type?, ...extra })
+toast.dismiss(id?)
+
+extra: {
+  details?: string[]                         // more lines, three shown
+  meta?: string                              // a badge, e.g. "422"
+  action?: { label, onPress }
+  duration?: number                          // ms, default 3500, 0 = sticky
+}`,
+  },
+
+  // ─── Advanced ─────────────────────────────────────────────────
+  {
+    id: "richTextEditor",
+    group: "advanced",
+    title: "RichTextEditor",
+    import: 'import { RichTextEditor } from "@/components/ui/richTextEditor";',
+    description: t("dev.docs.richTextEditor.description"),
+    signature: `<RichTextEditor
+  value: string                       // the starting HTML
+  onChange: (html: string) => void
+  onFocus? onBlur? label? hint? error? placeholder? disabled?
+  minHeight?: number                  // default 140
+  onPickImage?: () => Promise<{ base64: string; mimeType?: string } | null>
+  scrollViewRef?: RefObject<ScrollView | null>
+  containerStyle?
+/>
+ref: { focus(), blur(), setContent(html) }
+
+// buttons, font sizes, colors, body size
+lib/constants/richTextConfig.ts`,
+  },
+  {
+    id: "pickMedia",
+    group: "advanced",
+    title: "pickMedia",
+    import: 'import { pickMedia } from "@/lib/media/pickMedia";',
+    description: t("dev.docs.pickMedia.description"),
+    signature: `const assets = await pickMedia({
+  type?: "image" | "video" | "all" | "file"   // default "image"
+  multiple?: boolean  limit?: number  // limit 0 = no limit (not for files)
+  quality?: number                    // 0 to 1, default 0.8
+  base64?: boolean                    // images only
+  maxDuration?: number                // video, seconds
+  mimeTypes?: string[]                // files only, default any
+})  // MediaAsset[]  ([] if cancelled)
+
+MediaAsset { uri, type: "image" | "video" | "file", width?, height?,
+             mimeType?, fileName?, fileSize?, duration?, base64? }`,
+  },
+  {
+    id: "mapDisplay",
+    group: "advanced",
+    title: "MapDisplay",
+    import: 'import { MapDisplay } from "@/components/ui/mapDisplay";',
+    description: t("dev.docs.mapDisplay.description"),
+    signature: `<MapDisplay
+  pin?: { lat, lng } | null
+  center?: { lat, lng }               // default: the pin
+  zoom?: number
+  height?: number | "fill"            // default 200
+  interactive?: boolean               // drag and zoom, default false
+  editable?: boolean                  // tap or drag moves the pin
+  onPinChange?: (point) => void
+  pinColor?: string                   // default theme.primary
+  ref: { flyTo(lat, lng) }
+/>
+
+// tile server, attribution, zooms: lib/constants/mapConfig.ts`,
+  },
+  {
+    id: "richText",
+    group: "advanced",
+    title: "RichText",
+    import: 'import { RichText } from "@/components/ui/richText";',
+    description: t("dev.docs.richText.description"),
+    signature: `<RichText
+  html: string
+  horizontalPadding?: number          // default 0
+/>
+
+// tag styles, fonts, renderer props
+lib/constants/richTextConfig.ts`,
+  },
+  {
+    id: "cameraModal",
+    group: "advanced",
     title: "CameraModal",
     import: 'import { CameraModal } from "@/components/ui/cameraModal";',
     description: t("dev.docs.cameraModal.description"),
@@ -431,7 +453,7 @@ useDropdown() -> { close }                          // for custom rows`,
   },
   {
     id: "scannerModal",
-    group: "overlays",
+    group: "advanced",
     title: "ScannerModal",
     import: 'import { ScannerModal } from "@/components/ui/scannerModal";',
     description: t("dev.docs.scannerModal.description"),
@@ -448,7 +470,7 @@ useDropdown() -> { close }                          // for custom rows`,
   },
   {
     id: "mapPickerModal",
-    group: "overlays",
+    group: "advanced",
     title: "MapPickerModal",
     import: 'import { MapPickerModal } from "@/components/ui/mapPickerModal";',
     description: t("dev.docs.mapPickerModal.description"),
@@ -463,25 +485,5 @@ useDropdown() -> { close }                          // for custom rows`,
 />
 
 // locate, search and address need the expo-location plugin (new native build)`,
-  },
-  {
-    id: "toast",
-    group: "overlays",
-    title: "Toast",
-    import: 'import { toast, ToastHost } from "@/components/ui/toast";',
-    description: t("dev.docs.toast.description"),
-    signature: `toast.success(title, message?, extra?)
-toast.error(title, message?, extra?)
-toast.warning(title, message?, extra?)
-toast.info(title, message?, extra?)
-toast.show({ title, message?, type?, ...extra })
-toast.dismiss(id?)
-
-extra: {
-  details?: string[]                         // more lines, three shown
-  meta?: string                              // a badge, e.g. "422"
-  action?: { label, onPress }
-  duration?: number                          // ms, default 3500, 0 = sticky
-}`,
   },
 ];

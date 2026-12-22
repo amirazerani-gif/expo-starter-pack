@@ -484,18 +484,25 @@ Every control (`Button`, `Input`, `TextArea`, `Chip`, `Checkbox`, `RadioGroup`) 
 | `List` | FlatList with loading, empty and error states, pull to refresh and tuned performance settings. Infinite scroll or manual pages. Takes state as props; never fetches |
 | `RefreshScrollView` | ScrollView with themed pull to refresh built in. Shares `useRefreshControl` with `List` |
 | `OtpInput` | One box per character, one hidden field. Paste, delete and SMS autofill work; boxes stay left to right |
-| `RichTextEditor`, `RichTextLinkDialog` | HTML editor in a WebView (`react-native-pell-rich-editor`). Border, label and error follow `Input`. Image insertion is the `onPickImage` prop, so the kit has no image picker dependency. The link dialog is react-hook-form and zod. Needs a native build |
-| `RichText` | Renders HTML as native text (`react-native-render-html`). It registers `<font>` (written by the editor for colored and resized selections) and scales the line height of text with its own size. Its tag styles, the editor's toolbar, sizes and colors are in `lib/constants/richTextConfig.ts`; fonts come from `fontFamilies` |
-| `CameraModal`, `CameraPermissionPrompt`, `MediaPreview` | Full-screen camera (`expo-camera`): photo or video, front or back, optional gallery (`pickMedia`) and preview. The screen inside the `Modal` mounts per open, so its state resets. A mode switch remounts `CameraView` so `onCameraReady` fires again. Needs a native build |
-| `ScannerModal` | Full-screen QR or barcode reader. It only reports `{ data, type }` through `onScan`, once per cooldown. Shares the permission prompt with `CameraModal` |
-| `MapDisplay` | Leaflet page in a WebView (`react-native-webview`). Still by default with touches passing through, so it fits in a ScrollView; `interactive` and `editable` switch on gestures and a movable pin. The page comes from `lib/map/mapHtml.ts`, loads Leaflet from pinned URLs with integrity hashes, and talks to the component through JSON messages (`ready`, `error`, `pin`) and two commands (`setPin`, `flyTo`). Tile server and zooms are in `lib/constants/mapConfig.ts`. Shows a notice on the web |
-| `MapPickerModal` | Full-screen picker built on `MapDisplay` in a `Modal`. Optional `locate`, `search` and `address` use `lib/location/location.ts` (`expo-location`). Hands `{ lat, lng, address? }` to the parent and closes. State resets per open. Needs a native build |
 | `Dropdown` | A panel under or over a trigger; flips when there is no room. A select is a Dropdown with rows |
 | `Modal` | `center`, `sheet`, `fullscreen` and `drawer` (left or right, width in percent) |
 | `Toast` | `toast.success/error/warning/info/show/dismiss`; `<ToastHost />` mounted once |
 | `field.tsx` | Shared label, hint and error wrapper; exports `TextInputRef` |
 
 Props, signatures and live examples for each are on the Home tab (`lib/constants/dev/componentDocs.ts` and `components/dev/componentDemos.tsx`).
+
+#### Advanced components (optional)
+
+These need a WebView, native modules or device permissions. Nothing in the essential kit imports them, so `npm run configure` can remove them with their packages and `app.json` settings. When you add one, add its files to `scripts/commands/configure/recipes/advancedUi.mjs`.
+
+| Component | Notes |
+|---|---|
+| `RichTextEditor`, `RichTextLinkDialog` | HTML editor in a WebView (`react-native-pell-rich-editor`). Border, label and error follow `Input`. Image insertion is the `onPickImage` prop, so the kit has no image picker dependency. The link dialog is react-hook-form and zod. Needs a native build |
+| `RichText` | Renders HTML as native text (`react-native-render-html`). It registers `<font>` (written by the editor for colored and resized selections) and scales the line height of text with its own size. Its tag styles, the editor's toolbar, sizes and colors are in `lib/constants/richTextConfig.ts`; fonts come from `fontFamilies` |
+| `CameraModal`, `CameraPermissionPrompt`, `MediaPreview` | Full-screen camera (`expo-camera`): photo or video, front or back, optional gallery (`pickMedia`) and preview. The screen inside the `Modal` mounts per open, so its state resets. A mode switch remounts `CameraView` so `onCameraReady` fires again. Needs a native build |
+| `ScannerModal` | Full-screen QR or barcode reader. It only reports `{ data, type }` through `onScan`, once per cooldown. Shares the permission prompt with `CameraModal` |
+| `MapDisplay` | Leaflet page in a WebView (`react-native-webview`). Still by default with touches passing through, so it fits in a ScrollView; `interactive` and `editable` switch on gestures and a movable pin. The page comes from `lib/map/mapHtml.ts`, loads Leaflet from pinned URLs with integrity hashes, and talks to the component through JSON messages (`ready`, `error`, `pin`) and two commands (`setPin`, `flyTo`). Tile server and zooms are in `lib/constants/mapConfig.ts`. Shows a notice on the web |
+| `MapPickerModal` | Full-screen picker built on `MapDisplay` in a `Modal`. Optional `locate`, `search` and `address` use `lib/location/location.ts` (`expo-location`). Hands `{ lat, lng, address? }` to the parent and closes. State resets per open. Needs a native build |
 
 ### Standards for components
 
@@ -595,6 +602,25 @@ The Home tab documents the template and the UI kit; the Data tab explains networ
 
 `npm run strip-example` deletes the example folders and every resource nothing imports afterwards, leaves a Hello world Home screen and a Hello dashboard group (`app/(dashboard)/user`), removes the Data tab and updates the guard constants and links. It prints the full plan and asks first, refuses to run unless the git working tree is clean, and type-checks before and after. See `scripts/commands/strip-example.mjs`.
 
+### Configuring the template (`npm run configure`)
+
+`configure` runs the example strip, then asks which optional features to keep (languages, social login, analytics and the advanced UI kit) and removes the rest. Everything is planned in memory first (`scripts/lib/plan.mjs`): the preview is exactly what is written, and an edit that no longer matches its file stops the run before anything changes. Nothing guesses.
+
+Each feature is a recipe in `scripts/commands/configure/recipes/` with a `remove(plan)` function that lists what the feature owns:
+
+| Step | How |
+|---|---|
+| Files and folders | `plan.removeTree(dir)`, `plan.remove(file)` |
+| Code that used the feature | `plan.patch(file, [{ find, replace }])`: each `find` (text or a RegExp) must match exactly once |
+| `.env.example` and the variable rules | `plan.patch` on `.env.example` and `scripts/commands/env/schema.mjs` |
+| Packages | `plan.dropPackages([...])`: removed from `package.json` (and from the `app.json` plugins) only when no remaining source file imports them |
+| Docs | `plan.docSection`, `plan.docLines`, `plan.docReplace`: a miss is listed for you to fix by hand, never fatal |
+| Steps after writing | `plan.post.push({ label, hint, run })` (the social recipe regenerates `api/schema.d.ts`) |
+
+Whenever you add a file, an import, a variable or a doc section to social login, analytics or the advanced UI kit, update its recipe too, or `configure` will leave it behind. The type-check after the run, and the list of lines that still mention a removed feature, are how a gap shows up. To offer another feature, write a recipe and list it in `features.mjs`. A recipe with `last: true` runs after the others.
+
+**The languages recipe of `configure`** (`recipes/i18n.mjs`) is the one that rewrites code instead of deleting it. `scripts/lib/inlineText.mjs` reads every source file with the project's own TypeScript compiler and replaces each `t("key")` and `i18n.t("key")` with the English text of that key from `en.json`: plain text in JSX when it is safe, a string otherwise, a template string when the text has `{{values}}`. `useTranslation()`, its import and a `t` in a hook's dependency list are removed. A call it cannot convert (a key built at run time, a plural, a missing key, `t` passed around) stops the run with the file and line before anything is written. The left-to-right patches (drawer slide, dropdown edge, icon mirroring, editor direction), the `lang` command and its check, the i18next packages and the `expo-localization` plugin are exact edits in the same recipe. It needs `typescript` installed, which every project has. When you add text to the UI kit, use `t("group.key")` with a plain string key as usual: that is exactly what the converter reads.
+
 ## Scripts and Tooling
 
 Everything under `scripts/` is plain Node (`.mjs`, built-ins only, no build step), so it can be opened and changed like the rest of the project.
@@ -620,10 +646,15 @@ scripts/
     lang/                    the app languages
       config.mjs             reads and edits languages.ts and app.json, compares them with the locale files
       index.mjs              the `lang` command (list, add, remove)
+    configure/               the `configure` command: the example and the optional features
+      index.mjs              the checklist, the plan, the confirmation, the type-checks
+      features.mjs           the features it can remove, in checklist order
+      recipes/               one file per feature: every file, package, setting and doc line it owns
+      prompt.mjs             the keyboard checklist
     gen-api.mjs              regenerates api/schema.d.ts from the OpenAPI spec (OPENAPI_URL)
     strip-example.mjs        removes the example app
     release.mjs              maintainers only (export-ignore, so not in the published template)
-  lib/                       ui (colours), args, paths, shell (git), text
+  lib/                       ui (colours), args, paths, shell (git), text, and the plan engine (tree, plan, imports, textedit, typecheck)
 metro.config.js              runs the environment validation before bundling
 eslint.config.js             the Expo flat config
 .github/workflows/ci.yml     runs npm run check
@@ -694,7 +725,8 @@ Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=tr
 | Change the font | `theme/typography.ts`: `appFonts`, `fontFamilies`, `defaultFamily` |
 | Rebrand | `theme/tokens.ts` |
 | Show a message | `toast.success(...)` from anywhere |
-| Remove the example app | `npm run strip-example` |
+| Remove the example app and the features you do not want | `npm run configure` |
+| Remove the example app alone | `npm run strip-example` |
 | Check the whole project | `npm run check` (`-- --skip doctor` offline) |
 | Add an environment variable | An entry in `scripts/commands/env/schema.mjs`, a literal read in code, a line in `.env.example` |
 | Turn the environment validation off | `npm run env:off` (back on with `npm run env:on`) |
