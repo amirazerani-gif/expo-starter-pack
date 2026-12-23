@@ -1,7 +1,7 @@
 /**
  * scripts/commands/configure/prompt.mjs
  * The checklist the configure command asks with: arrow keys move, space ticks
- * or unticks, enter confirms. Everything starts ticked (kept).
+ * [*] or unticks [ ], enter confirms. Everything starts ticked (kept).
  */
 import readline from "node:readline";
 import { bold, dim, green } from "../../lib/ui.mjs";
@@ -19,7 +19,7 @@ export function checklist(title, items) {
     dim("↑/↓ move   space keeps or removes   a all   enter continues"),
     "",
     ...items.map((item, i) => {
-      const box = on[i] ? green("[x]") : "[ ]";
+      const box = on[i] ? green("[*]") : "[ ]";
       const line = `${i === cursor ? ">" : " "} ${box} ${item.label}  ${dim(item.hint ?? "")}`;
       return on[i] ? line : `${line}  ${dim("(will be removed)")}`;
     }),

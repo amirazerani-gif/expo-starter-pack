@@ -14,6 +14,7 @@
  * stops the run before anything changes. It needs a clean git tree, so
  * `git restore . && git clean -fd` undoes it.
  */
+import { spawnSync } from "node:child_process";
 import { parse } from "../../lib/args.mjs";
 import { Plan, PlanError, applyPlan, printPlan } from "../../lib/plan.mjs";
 import { listTree } from "../../lib/tree.mjs";
@@ -47,6 +48,7 @@ Options:
   --yes            skip the confirmation prompt (keeps every feature unless
                    --remove is given)
   --skip-tsc       skip the type-checks (before and after)
+  --skip-install   do not run npm install after removing packages
 
 It never runs on a dirty working tree or outside a git repository, so
 everything it does can be undone: git restore . && git clean -fd`;
@@ -89,10 +91,7 @@ function leftovers(removed) {
     const lines = content.split(/\r?\n/);
     for (const feature of removed) {
       lines.forEach((line, i) => {
-        if (
-          !/configure/.test(line) &&
-          feature.leftover.test(line)
-        )
+        if (!/configure/.test(line) && feature.leftover.test(line))
           found.push(
             `${p}:${i + 1}  (${feature.label})  ${line.trim().slice(0, 90)}`,
           );
@@ -109,6 +108,7 @@ export default async function main(argv) {
       "dry-run": { type: "boolean" },
       yes: { type: "boolean" },
       "skip-tsc": { type: "boolean" },
+      "skip-install": { type: "boolean" },
     },
     usage: USAGE,
     fail,
@@ -198,6 +198,24 @@ export default async function main(argv) {
     }
   }
 
+  // The packages are gone from package.json: install updates node_modules and
+  // the lockfile to match, so the type-check below sees what the app will have.
+  let installFailed = false;
+  if (plan.removedPackages.length && !values["skip-install"]) {
+    say("\nRunning npm install...");
+    const install = spawnSync("npm", ["install"], {
+      cwd: process.cwd(),
+      stdio: "inherit",
+      shell: true,
+    });
+    installFailed = install.status !== 0;
+    say(
+      installFailed
+        ? "npm install failed. Run it yourself when you are online."
+        : "npm install done: package-lock.json and node_modules match package.json.",
+    );
+  }
+
   let after = null;
   if (!values["skip-tsc"]) {
     say("\nType-checking after the change...");
@@ -221,7 +239,7 @@ export default async function main(argv) {
 
   say("\nDone. Next:");
   let n = 1;
-  if (plan.removedPackages.length)
+  if (plan.removedPackages.length && (installFailed || values["skip-install"]))
     say(
       `  ${n++}. npm install   (updates package-lock.json after removing ${plan.removedPackages.length} package(s))`,
     );
@@ -234,5 +252,5 @@ export default async function main(argv) {
     );
   say(`  ${n++}. Review with git status and git diff, then commit.`);
   say("  Undo everything: git restore . && git clean -fd");
-  return after && !after.ok ? 2 : 0;
+  return installFailed || (after && !after.ok) ? 2 : 0;
 }
