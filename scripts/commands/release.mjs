@@ -88,7 +88,8 @@ const REQUIRED_IN_PACKAGE = [
   ".github/workflows/ci.yml",
   "scripts/cli.mjs",
   "scripts/lib/ui.mjs",
-  "scripts/commands/strip-example.mjs",
+  "scripts/commands/configure/index.mjs",
+  "scripts/lib/example.mjs",
   "scripts/commands/check/index.mjs",
   "scripts/commands/env/index.mjs",
   "scripts/commands/env/schema.mjs",
@@ -307,8 +308,10 @@ export default async function main(argv) {
       problems.push(".gitignore was not created (the gitignore rename failed)");
     if (has("gitignore"))
       problems.push("a stray gitignore file is left in the app");
-    if (!has("scripts/commands/strip-example.mjs"))
-      problems.push("scripts/commands/strip-example.mjs is missing");
+    if (!has("scripts/commands/configure/index.mjs"))
+      problems.push("scripts/commands/configure/index.mjs is missing");
+    if (!has("scripts/lib/example.mjs"))
+      problems.push("scripts/lib/example.mjs is missing");
     if (has("scripts/commands/release.mjs"))
       problems.push("scripts/commands/release.mjs must not ship");
     if (has(".env")) problems.push(".env must not ship");
@@ -329,9 +332,13 @@ export default async function main(argv) {
       if (p.name !== appName) problems.push(`package.json name is "${p.name}"`);
       if (p.private !== true)
         problems.push("package.json is not private in the scaffolded app");
-      if (!p.scripts?.["strip-example"])
+      if (!p.scripts?.configure)
         problems.push(
-          'the "strip-example" script is missing from the scaffolded package.json',
+          'the "configure" script is missing from the scaffolded package.json',
+        );
+      if (p.scripts?.["strip-example"])
+        problems.push(
+          'a "strip-example" script is left in the scaffolded package.json',
         );
       if (p.scripts?.release)
         problems.push(
@@ -357,7 +364,7 @@ export default async function main(argv) {
     })();
     if (status)
       problems.push(
-        "the scaffolded app starts with a dirty git tree (strip-example would refuse to run)",
+        "the scaffolded app starts with a dirty git tree (configure would refuse to run)",
       );
     if (problems.length)
       fail(

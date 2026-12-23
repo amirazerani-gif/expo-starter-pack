@@ -67,7 +67,7 @@ npm run configure                # checklist, preview, confirm, apply, type-chec
 
 It deletes the example, removes the resources nothing uses afterwards, and leaves a Hello world Home screen and a Hello dashboard behind. It refuses to run unless your git working tree is clean, so `git restore . && git clean -fd` undoes it. (The `--` passes the flag through npm to the script.) Projects created with the template start with a clean tree, because `create-expo-app` makes the first commit.
 
-`configure` also asks which optional features to keep: **languages** (English and Arabic, the language picker and right-to-left support), **social login**, **analytics** and the **advanced UI kit** (rich text, camera and scanner, media picking and maps; tick to keep, untick to remove). Removing the languages leaves an English-only, left-to-right app: every `t("key")` in the code is replaced by its English text (a text with a value becomes a template string), and the locale files, the language picker, the `lang` command and its check, the layout-direction code and the i18next packages go. The type-check afterwards confirms nothing was missed. A removed feature takes its files, its packages, its `app.json` entries, its `.env` variables and its documentation with it. Each package is checked against the code that is left, so a package another file still imports is kept. In a script, pass `--remove i18n,social,analytics,advanced-ui --yes`. Afterwards run `npm install` to update the lockfile, and rebuild the native app. `npm run strip-example` still removes the example alone.
+`configure` also asks which optional features to keep: **languages** (English and Arabic, the language picker and right-to-left support), **social login**, **analytics** and the **advanced UI kit** (rich text, camera and scanner, media picking and maps; tick to keep, untick to remove). Removing the languages leaves an English-only, left-to-right app: every `t("key")` in the code is replaced by its English text (a text with a value becomes a template string), and the locale files, the language picker, the `lang` command and its check, the layout-direction code and the i18next packages go. The type-check afterwards confirms nothing was missed. A removed feature takes its files, its packages, its `app.json` entries, its `.env` variables and its documentation with it. Each package is checked against the code that is left, so a package another file still imports is kept. In a script, pass `--remove i18n,social,analytics,advanced-ui --yes`. Afterwards run `npm install` to update the lockfile, and rebuild the native app. The example app is always removed too; there is no separate command for it.
 
 Afterwards, the README, this file's structure section and ARCHITECTURE.md still describe the example: update them for your app.
 
@@ -256,7 +256,7 @@ const info = await getCacheInfo(queryClient);
 
 `savedHashes` holds the `queryHash` of each saved query, so `query.queryHash` tells you whether a given query is on disk. `savedSize` is in characters and `savedAt` in milliseconds since the epoch. `useIsRestoring()` from `@tanstack/react-query` is `true` while the saved cache loads at launch; queries wait for it, so screens rarely need it.
 
-**The Cache panel.** Sign in and open the demo dashboard home: the Cache card is a live window onto all of this. A dark list shows every query in memory with its age, whether it is fresh or stale, and whether it is on disk; below it are the totals for the saved copy (queries, size, last saved), a Clear cache button and a Reload app button. Open Items, watch its row appear and turn "on disk", tap Reload app and the rows return before any screen asks for data: that is the restore. The panel is example-only and goes with `npm run strip-example`; `getCacheInfo()` stays.
+**The Cache panel.** Sign in and open the demo dashboard home: the Cache card is a live window onto all of this. A dark list shows every query in memory with its age, whether it is fresh or stale, and whether it is on disk; below it are the totals for the saved copy (queries, size, last saved), a Clear cache button and a Reload app button. Open Items, watch its row appear and turn "on disk", tap Reload app and the rows return before any screen asks for data: that is the restore. The panel is example-only and goes with `npm run configure`; `getCacheInfo()` stays.
 
 **Settings** (all in `lib/cache/persist.ts` unless noted):
 
@@ -443,7 +443,7 @@ On iOS and Android the layout direction is fixed when the app starts, so switchi
 - `expo-localization` is a native module: rebuild the development build after pulling this (`npx expo run:android`, `npx expo run:ios` or a new EAS build).
 - The default font, Poppins, has no Arabic letters, so Arabic text falls back to the system font. To use an Arabic font, add it in `theme/typography.ts`.
 - The in-app guide (Home and Data tabs), the component docs and the cache panel are developer documentation and stay in English. The sign-in screen, navigation, errors, offline banner and the demo dashboard are translated.
-- `npm run strip-example` removes the demo screens but leaves their keys (`dashboard`, `items`, `profile`) in the locale files. Delete them by hand.
+- `npm run configure` removes the example's translations along with its screens: the `dev` key of every locale file.
 
 ## Project Structure
 
@@ -486,7 +486,7 @@ lib/
 openapi/openapi.yaml       Demo contract served by the mock
 scripts/
   cli.mjs                  The one entry point (npm run cli)
-  commands/                check/, env/ (the env rules), configure/, gen-api.mjs, strip-example.mjs
+  commands/                check/, env/ (the env rules), configure/, gen-api.mjs
   lib/                     Helpers shared by the commands
 metro.config.js            Validates the environment before anything is bundled
 eslint.config.js           Lint rules (the Expo flat config)
@@ -530,7 +530,6 @@ These need a WebView, native modules or device permissions, so they are optional
 | `npm run env:off`, `env:on`, `env:status` | Turn the environment validation off or on, or show its state |
 | `npm run lang` | List the app languages, check them, or `-- add fr` / `-- remove fr` (see [Languages](#languages)) |
 | `npm run configure` | Remove the example and the optional features you do not want (see above) |
-| `npm run strip-example` | Remove the example app alone (see above) |
 | `npm run cli` | List the script commands |
 | `npx tsc --noEmit` | The type-check alone |
 

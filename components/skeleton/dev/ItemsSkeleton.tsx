@@ -1,7 +1,7 @@
 /**
  * components/skeleton/dev/ItemsSkeleton.tsx
  * Loading placeholder for the demo items list. Example-only: removed by
- * strip-example with the rest of the dev folders.
+ * configure with the rest of the dev folders.
  */
 import { Card } from "@/components/ui/card";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";

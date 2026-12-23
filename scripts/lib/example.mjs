@@ -1,16 +1,10 @@
 /**
- * scripts/commands/strip-example.mjs
- * The `strip-example` command. Reduces the template to a minimal app: removes
- * the example guide and the demo dashboard, keeps the UI kit, navigation
- * shell, auth and data layer.
+ * scripts/lib/example.mjs
+ * Removing the example app: the part of `configure` that runs first. It
+ * deletes the example guide and the demo dashboard and keeps the UI kit,
+ * navigation shell, auth and data layer. There is no separate command for it;
+ * `npm run configure` plans it together with the feature removals.
  *
- *   npm run strip-example                preview, ask, strip, type-check
- *   npm run strip-example -- --dry-run   preview only, changes nothing
- *
- * It never runs on a dirty working tree or outside a git repository: commit
- * or stash first, so everything it does can be undone.
- *
- * What it does:
  *   deletes   screens/dev, components/dev, components/skeleton/dev, lib/constants/dev,
  *             app/(dashboard)/dev, app/(tabs)/data.tsx, and every resource
  *             in hooks/resources that nothing imports any more
@@ -19,36 +13,18 @@
  *   rewrites  the Data tab out of app/(tabs)/_layout.tsx, and the
  *             /(dashboard)/dev group name to /(dashboard)/user everywhere
  *
- * The plan is computed in memory first, so the preview is exactly what will
- * be written. Undo with: git restore . && git clean -fd
+ * Also here, shared with configure: the clean-git check, the confirmation
+ * prompt, the stale-route cleanup and the list of docs that still mention the
+ * removed folders.
  */
 import fs from "node:fs";
 import readline from "node:readline/promises";
-import { parse } from "../lib/args.mjs";
-import { reachability } from "../lib/imports.mjs";
-import { abs } from "../lib/paths.mjs";
-import { Plan, applyPlan, printPlan } from "../lib/plan.mjs";
-import { git } from "../lib/shell.mjs";
-import { CODE_EXT, listTree } from "../lib/tree.mjs";
-import { runTsc, tscInsight } from "../lib/typecheck.mjs";
-import { createFail, say } from "../lib/ui.mjs";
+import { reachability } from "./imports.mjs";
+import { abs } from "./paths.mjs";
+import { git } from "./shell.mjs";
+import { CODE_EXT, listTree } from "./tree.mjs";
+import { say } from "./ui.mjs";
 import path from "node:path";
-
-const fail = createFail("strip");
-const USAGE = "npm run strip-example -- [options]";
-
-export const help = `Usage: ${USAGE}
-
-Reduces the template to a minimal app: removes the example guide and the demo
-dashboard, and keeps the UI kit, navigation shell, auth and data layer.
-
-Options:
-  --dry-run     show the plan and stop; nothing is changed
-  --yes         skip the confirmation prompt
-  --skip-tsc    skip the type-checks (before and after)
-
-It never runs on a dirty working tree or outside a git repository, so
-everything it does can be undone: git restore . && git clean -fd`;
 
 // ─── Configuration ──────────────────────────────────────────────
 const OLD_GROUP = "dev";
@@ -68,7 +44,7 @@ const NEW_GROUP_LAYOUT = `app/(dashboard)/${NEW_GROUP}/_layout.tsx`;
 const REMOVED_TAB_NAMES = ["data"];
 const REMOVED_GROUP_SCREENS = ["items", "profile"];
 const RESOURCES_DIR = "hooks/resources/";
-const SCRIPT_PATH = "scripts/commands/strip-example.mjs";
+const SCRIPT_PATH = "scripts/lib/example.mjs";
 
 // ─── Templates ──────────────────────────────────────────────────
 const TEMPLATES = {
@@ -217,7 +193,7 @@ function removeScreens(src, tag, names) {
 // ─── Plan ───────────────────────────────────────────────────────
 /**
  * Adds the example strip to a plan. Returns the resources it kept and the
- * ones it removed as unused. Also used by the configure command.
+ * ones it removed as unused.
  */
 export function stripExample(plan) {
   const { state } = plan;
@@ -391,87 +367,4 @@ export async function confirmPlan(failWith, values) {
     .toLowerCase();
   rl.close();
   if (answer !== "yes") failWith("Cancelled. Nothing was changed.");
-}
-
-// ─── Main ───────────────────────────────────────────────────────
-export default async function main(argv) {
-  const { values } = parse(argv, {
-    options: {
-      "dry-run": { type: "boolean" },
-      yes: { type: "boolean" },
-      "skip-tsc": { type: "boolean" },
-    },
-    usage: USAGE,
-    fail,
-  });
-
-  if (!hasExample()) {
-    fail("Nothing to strip: the example folders are already gone.");
-  }
-  requireCleanGit(fail, "the strip");
-
-  // Plan.
-  const plan = new Plan(listTree());
-  const { unusedResources, keptResources } = stripExample(plan);
-  say("\nStrip plan");
-  say("==========");
-  printPlan(plan);
-  say("\nKept resources (still imported):");
-  for (const [p, by] of keptResources)
-    say(`  = ${p}   <- ${by.join(", ") || "?"}`);
-  if (unusedResources.length) {
-    say("Removed as unused:");
-    for (const p of unusedResources) say(`  - ${p}`);
-  }
-  if (plan.warnings.length) {
-    say("\nWarnings:");
-    for (const w of plan.warnings) say(`  ! ${w}`);
-  }
-
-  if (values["dry-run"]) {
-    say("\nDry run: nothing was changed.");
-    return 0;
-  }
-
-  await confirmPlan(fail, values);
-
-  // Baseline type-check.
-  let baseline = null;
-  if (!values["skip-tsc"]) {
-    say("\nType-checking before the change...");
-    baseline = runTsc();
-    tscInsight(baseline, "before");
-  }
-
-  say("\nApplying...");
-  applyPlan(plan);
-  dropStaleRoutes();
-
-  // Type-check after.
-  let after = null;
-  if (!values["skip-tsc"]) {
-    say("\nType-checking after the change...");
-    after = runTsc();
-    tscInsight(after, "after");
-    if (baseline && !baseline.ok && !after.ok)
-      say(
-        `  (${baseline.errors.length} error(s) were already there before the strip.)`,
-      );
-  }
-
-  // Leftover mentions in docs and comments.
-  const mentions = staleExampleMentions();
-  if (mentions.length) {
-    say("\nStill mention the removed example folders (update by hand):");
-    for (const p of mentions) say(`  ${p}`);
-  }
-
-  say("\nDone. Next:");
-  say(
-    "  1. npx expo start -c   (rebuilds the typed routes and clears the cache)",
-  );
-  say("  2. Review with git status and git diff, then commit.");
-  say("  3. Update the docs that still describe the example.");
-  say("  Undo everything: git restore . && git clean -fd");
-  return after && !after.ok ? 2 : 0;
 }

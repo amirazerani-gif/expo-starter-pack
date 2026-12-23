@@ -15,7 +15,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `npm run check -- --skip doctor` when offline (expo-doctor needs internet); `--json` writes `check-report.json`
 - `npm run cli` lists the script commands; `npm run cli -- help <command>` shows a command's options
 - `npm run lang` lists the app languages and checks them; `-- add <code>` and `-- remove <code>` change them (see "Text and languages")
-- `npm run configure` removes the example app and the optional features you do not want (`-- --remove social,analytics,advanced-ui --yes` in a script, `-- --dry-run` to preview). `npm run strip-example` removes the example alone (see "dev folders")
+- `npm run configure` removes the example app and the optional features you do not want (`-- --remove social,analytics,advanced-ui --yes` in a script, `-- --dry-run` to preview). The example is always removed by it; there is no separate command (see "dev folders")
 
 ## Layout
 
@@ -115,7 +115,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 
 ## The `dev` folders
 
-Everything example-only lives in folders named `dev`: `screens/dev`, `components/dev`, `lib/constants/dev`, `app/(dashboard)/dev`. `hooks/resources/dev` and `stores/dev` are the mock-backend implementations that real projects replace with `prod`. Example-only translations go under the top-level `dev` key of each file in `i18n/locales`, which the strip removes. `npm run strip-example` removes the example (it refuses to run on a dirty git tree). Do not put anything the real app needs inside the example `dev` folders.
+Everything example-only lives in folders named `dev`: `screens/dev`, `components/dev`, `lib/constants/dev`, `app/(dashboard)/dev`. `hooks/resources/dev` and `stores/dev` are the mock-backend implementations that real projects replace with `prod`. Example-only translations go under the top-level `dev` key of each file in `i18n/locales`, which the strip removes. `npm run configure` removes the example (it refuses to run on a dirty git tree). Do not put anything the real app needs inside the example `dev` folders.
 
 ## Before you finish
 

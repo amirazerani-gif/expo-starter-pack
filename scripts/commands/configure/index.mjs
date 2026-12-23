@@ -1,7 +1,7 @@
 /**
  * scripts/commands/configure/index.mjs
  * The `configure` command. Turns the template into your starting point: it
- * removes the example app (what strip-example does), then asks which of the
+ * removes the example app, then asks which of the
  * optional features you want to keep and removes the rest, with their files,
  * packages, settings, variables and documentation.
  *
@@ -26,7 +26,7 @@ import {
   requireCleanGit,
   staleExampleMentions,
   stripExample,
-} from "../strip-example.mjs";
+} from "../../lib/example.mjs";
 import { FEATURES } from "./features.mjs";
 import { checklist } from "./prompt.mjs";
 
@@ -90,7 +90,7 @@ function leftovers(removed) {
     for (const feature of removed) {
       lines.forEach((line, i) => {
         if (
-          !/configure|strip-example/.test(line) &&
+          !/configure/.test(line) &&
           feature.leftover.test(line)
         )
           found.push(

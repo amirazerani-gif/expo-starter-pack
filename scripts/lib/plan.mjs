@@ -1,6 +1,6 @@
 /**
  * scripts/lib/plan.mjs
- * The plan engine shared by strip-example and configure.
+ * The plan engine of the configure command.
  *
  * A Plan holds every project file in memory. Commands change the plan (write,
  * remove, patch...), the plan records what was created, modified and deleted,

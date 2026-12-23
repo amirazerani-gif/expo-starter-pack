@@ -146,7 +146,7 @@ app/(dashboard)/dev/      the demo mini app routes`,
     script: {
       title: t("dev.home.content.delete.scriptTitle"),
       text: t("dev.home.content.delete.scriptText"),
-      code: "npm run strip-example -- --dry-run   # preview only, changes nothing\nnpm run strip-example                # preview, confirm, strip, type-check\ngit restore . && git clean -fd       # undo, if you want it back",
+      code: "npm run configure -- --dry-run   # preview only, changes nothing\nnpm run configure                # choose features, preview, confirm, type-check\ngit restore . && git clean -fd   # undo, if you want it back",
       note: t("dev.home.content.delete.scriptNote"),
     },
   };

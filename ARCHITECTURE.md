@@ -335,7 +335,7 @@ Resource hooks are unchanged: they never touch the storage or a key.
 | `meta: { persist: false }` | a query's options | Keeps that query out of the saved cache |
 | `useIsRestoring()` | `@tanstack/react-query` | `true` while the saved cache loads at launch |
 
-- **Seeing it.** The Cache panel on the demo dashboard home (`components/dev/cachePanel.tsx`) lists the queries in memory live (age, fresh or stale, on disk or not), shows the saved copy's totals through `getCacheInfo()`, and has Clear cache and Reload app buttons. It is example-only; `getCacheInfo()` stays after `strip-example`.
+- **Seeing it.** The Cache panel on the demo dashboard home (`components/dev/cachePanel.tsx`) lists the queries in memory live (age, fresh or stale, on disk or not), shows the saved copy's totals through `getCacheInfo()`, and has Clear cache and Reload app buttons. It is example-only; `getCacheInfo()` stays after `configure`.
 
 ## Auth
 
@@ -600,7 +600,7 @@ The Home tab documents the template and the UI kit; the Data tab explains networ
 
 ### Removing the example
 
-`npm run strip-example` deletes the example folders and every resource nothing imports afterwards, leaves a Hello world Home screen and a Hello dashboard group (`app/(dashboard)/user`), removes the Data tab and updates the guard constants and links. It prints the full plan and asks first, refuses to run unless the git working tree is clean, and type-checks before and after. See `scripts/commands/strip-example.mjs`.
+`npm run configure` deletes the example folders and every resource nothing imports afterwards, leaves a Hello world Home screen and a Hello dashboard group (`app/(dashboard)/user`), removes the Data tab and updates the guard constants and links. It prints the full plan and asks first, refuses to run unless the git working tree is clean, and type-checks before and after. See `scripts/lib/example.mjs`.
 
 ### Configuring the template (`npm run configure`)
 
@@ -652,9 +652,8 @@ scripts/
       recipes/               one file per feature: every file, package, setting and doc line it owns
       prompt.mjs             the keyboard checklist
     gen-api.mjs              regenerates api/schema.d.ts from the OpenAPI spec (OPENAPI_URL)
-    strip-example.mjs        removes the example app
     release.mjs              maintainers only (export-ignore, so not in the published template)
-  lib/                       ui (colours), args, paths, shell (git), text, and the plan engine (tree, plan, imports, textedit, typecheck)
+  lib/                       ui (colours), args, paths, shell (git), text, the plan engine (tree, plan, imports, textedit, typecheck, inlineText) and example.mjs (the example removal configure runs first)
 metro.config.js              runs the environment validation before bundling
 eslint.config.js             the Expo flat config
 .github/workflows/ci.yml     runs npm run check
@@ -726,7 +725,6 @@ Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=tr
 | Rebrand | `theme/tokens.ts` |
 | Show a message | `toast.success(...)` from anywhere |
 | Remove the example app and the features you do not want | `npm run configure` |
-| Remove the example app alone | `npm run strip-example` |
 | Check the whole project | `npm run check` (`-- --skip doctor` offline) |
 | Add an environment variable | An entry in `scripts/commands/env/schema.mjs`, a literal read in code, a line in `.env.example` |
 | Turn the environment validation off | `npm run env:off` (back on with `npm run env:on`) |

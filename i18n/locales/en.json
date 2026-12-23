@@ -257,7 +257,7 @@
           },
           "remove": {
             "title": "Remove the example",
-            "text": "Run npm run strip-example to delete the guide and the demo dashboard in one go. Everything that only exists to teach lives in folders named dev; see Safe to delete below."
+            "text": "Run npm run configure to delete the guide and the demo dashboard in one go, and to choose which optional features to keep. Everything that only exists to teach lives in folders named dev; see Safe to delete below."
           }
         },
         "demo": {
@@ -269,7 +269,7 @@
           "text": "The guide you are reading and the demo dashboard are example-only. Each lives in its own folder, so removing them takes one go and nothing else depends on them.",
           "note": "Deleting by hand: afterwards, point app/(tabs)/index.tsx and the second tab at your own screens, and rename the dashboard group in app/(dashboard)/_layout.tsx. The UI kit in components/ui, the navigation shell and the data layer stay.",
           "scriptTitle": "Or let the script do it",
-          "scriptText": "npm run strip-example removes all of the above and the resources nothing uses afterwards, then leaves a Hello world Home screen and a Hello dashboard behind. It lists every change and waits for your yes, refuses to run unless your git working tree is clean, and runs the type-check before and after. It stays in the project afterwards and just reports that there is nothing left to strip.",
+          "scriptText": "npm run configure removes all of the above and the resources nothing uses afterwards, then leaves a Hello world Home screen and a Hello dashboard behind. It also asks which optional features to keep (languages, social login, analytics and the advanced UI kit) and removes the rest. It lists every change and waits for your yes, refuses to run unless your git working tree is clean, and runs the type-check before and after.",
           "scriptNote": "The -- after the script name passes the flag through npm to the script. Other flags: --yes skips the prompt and --skip-tsc skips the type-checks."
         },
         "kitIntro": "Everything below is imported from components/ui. Each entry lists the import, the props and live examples. Components share one size scale, one set of states and the theme, so they look consistent without extra styling.",

@@ -45,11 +45,6 @@ const COMMANDS = [
     summary: "List, add or remove the app languages, keeping app.json in step",
   },
   {
-    name: "strip-example",
-    file: "./commands/strip-example.mjs",
-    summary: "Remove the example app; keep the UI kit, auth and data layer",
-  },
-  {
     name: "release",
     file: "./commands/release.mjs",
     maintainer: true,

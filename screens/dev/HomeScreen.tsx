@@ -8,7 +8,7 @@
  * components/dev/componentDemos.tsx, and the building blocks in
  * components/dev. Everything example-only lives in folders named dev and is
  * safe to delete (see "Safe to delete" on the screen), by hand or with
- * npm run strip-example.
+ * npm run configure.
  */
 import { CodeBlock } from "@/components/dev/codeBlock";
 import { COMPONENT_DEMOS } from "@/components/dev/componentDemos";
