@@ -22,7 +22,7 @@
 import { useAuthStore } from "@/stores/dev/auth.store";
 import { useTheme } from "@/theme";
 import { Slot, useRouter, useSegments } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 /** Top-level groups directly under (dashboard) that are valid destinations. */
@@ -37,7 +37,10 @@ export default function DashboardLayout() {
   const segments = useSegments() as string[];
   const router = useRouter();
   const { theme } = useTheme();
-  const [ready, setReady] = useState(false);
+
+  const currentGroup = segments[1];
+  const validGroup =
+    !!currentGroup && VALID_DASHBOARD_GROUPS.includes(currentGroup);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -45,16 +48,12 @@ export default function DashboardLayout() {
       return;
     }
 
-    const currentGroup = segments[1];
-
-    if (!currentGroup || !VALID_DASHBOARD_GROUPS.includes(currentGroup)) {
+    if (!validGroup) {
       router.replace(`/(dashboard)/${DEFAULT_GROUP}` as any);
-    } else {
-      setReady(true);
     }
-  }, [isAuthenticated, segments]);
+  }, [isAuthenticated, validGroup, router]);
 
-  if (!isAuthenticated || !ready) {
+  if (!isAuthenticated || !validGroup) {
     return (
       <View
         style={{

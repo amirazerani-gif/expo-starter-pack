@@ -29,7 +29,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { typography, useTheme } from "@/theme";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Easing, PanResponder, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -168,9 +168,9 @@ const SWIPE_DISTANCE = 80;
 function ToastItem({ item }: { item: ToastEntry }) {
   const { theme, radius, spacing } = useTheme();
   const { t } = useTranslation();
-  const progress = useRef(new Animated.Value(0)).current; // enter and exit
-  const life = useRef(new Animated.Value(1)).current; // time left
-  const pan = useRef(new Animated.Value(0)).current; // sideways swipe
+  const [progress] = useState(() => new Animated.Value(0)); // enter and exit
+  const [life] = useState(() => new Animated.Value(1)); // time left
+  const [pan] = useState(() => new Animated.Value(0)); // sideways swipe
 
   const color: Record<ToastType, string> = {
     neutral: theme.textSecondary,
@@ -216,7 +216,7 @@ function ToastItem({ item }: { item: ToastEntry }) {
     return () => countdown.stop();
   }, [item.id, item.duration, life]);
 
-  const swipe = useRef(
+  const [swipe] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) =>
         Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
@@ -237,7 +237,7 @@ function ToastItem({ item }: { item: ToastEntry }) {
         Animated.spring(pan, { toValue: 0, useNativeDriver: false }).start();
       },
     }),
-  ).current;
+  );
 
   const details = item.details ?? [];
   const hidden = details.length - MAX_DETAILS;
@@ -285,7 +285,6 @@ function ToastItem({ item }: { item: ToastEntry }) {
             elevation: 6,
           }}
         >
-
           <View
             style={{
               flex: 1,

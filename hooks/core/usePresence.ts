@@ -10,16 +10,18 @@
  * `progress` runs on the native driver, so animate only opacity and
  * transforms with it.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated } from "react-native";
 
 export function usePresence(visible: boolean, duration = 200) {
-  const progress = useRef(new Animated.Value(0)).current;
-  const [mounted, setMounted] = useState(visible);
+  const [progress] = useState(() => new Animated.Value(0));
+  // True once the exit animation has finished and the content is unmounted.
+  const [exited, setExited] = useState(!visible);
 
-  useEffect(() => {
-    if (visible) setMounted(true);
-  }, [visible]);
+  // Showing again cancels the exited state in the same render.
+  if (visible && exited) setExited(false);
+
+  const mounted = visible || !exited;
 
   useEffect(() => {
     if (!mounted) return;
@@ -29,7 +31,7 @@ export function usePresence(visible: boolean, duration = 200) {
       useNativeDriver: true,
     });
     animation.start(({ finished }) => {
-      if (finished && !visible) setMounted(false);
+      if (finished && !visible) setExited(true);
     });
     return () => animation.stop();
   }, [visible, mounted, duration, progress]);

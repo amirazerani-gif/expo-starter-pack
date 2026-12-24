@@ -19,7 +19,7 @@ import { Text } from "@/components/ui/text";
 import { toast } from "@/components/ui/toast";
 import { useMe, useUpdateMe } from "@/hooks/resources/dev/User.r";
 import { useTheme } from "@/theme";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ProfileSkeleton } from "@/components/skeleton/dev/ProfileSkeleton";
 import { ScrollView } from "react-native";
@@ -36,12 +36,14 @@ export default function DashboardProfileScreen() {
   const [email, setEmail] = useState("");
 
   // Fill the form once per user, so a refetch never overwrites what is typed.
-  useEffect(() => {
-    if (me) {
-      setName(me.name);
-      setEmail(me.email);
-    }
-  }, [me?.id]);
+  const [filledFor, setFilledFor] = useState<
+    NonNullable<typeof me>["id"] | null
+  >(null);
+  if (me && filledFor !== me.id) {
+    setFilledFor(me.id);
+    setName(me.name);
+    setEmail(me.email);
+  }
 
   const failure: unknown = error;
   const inline = isApiError(failure) && failure.status < 500 ? failure : null;

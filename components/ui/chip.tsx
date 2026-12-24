@@ -24,7 +24,7 @@ import {
   type ControlSize,
 } from "@/theme";
 import React from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 
 export interface ChipProps {
   label: string;

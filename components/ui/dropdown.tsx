@@ -119,7 +119,9 @@ export function Dropdown({
   const win = useWindowDimensions();
   const m = controlMetrics(size);
 
-  const triggerRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [triggerNode, setTriggerNode] = useState<React.ComponentRef<
+    typeof View
+  > | null>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -133,7 +135,9 @@ export function Dropdown({
 
   const openPanel = () => {
     if (disabled) return;
-    triggerRef.current?.measureInWindow((x, y, width, height) => {
+    triggerNode?.measureInWindow((x, y, width, height) => {
+      setBox(null);
+      setContentH(null);
       setAnchor({ x, y, width, height });
       setOpen(true);
       onOpenChange?.(true);
@@ -151,14 +155,6 @@ export function Dropdown({
       close();
     }
   }, [win, open, close]);
-
-  // Forget the previous measurements once the panel is gone.
-  useEffect(() => {
-    if (!mounted) {
-      setBox(null);
-      setContentH(null);
-    }
-  }, [mounted]);
 
   // ── Placement ───────────────────────────────────────────────
   let position: ViewStyle = {};
@@ -210,7 +206,7 @@ export function Dropdown({
   return (
     <>
       <View
-        ref={triggerRef}
+        ref={setTriggerNode}
         collapsable={false}
         style={{ alignSelf: fullWidth ? "stretch" : "flex-start" }}
       >

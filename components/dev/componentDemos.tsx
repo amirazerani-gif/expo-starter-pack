@@ -578,7 +578,7 @@ function DropdownDemo() {
         </Dropdown>
       </Row>
       <Caption>
-        Opens upward (placement="top"), panel matches the trigger
+        Opens upward (placement=&quot;top&quot;), panel matches the trigger
       </Caption>
       <Row>
         <Dropdown label="Up" placement="top" panelWidth="trigger">

@@ -15,7 +15,7 @@
  */
 import { Text } from "@/components/ui/text";
 import { palette, useTheme } from "@/theme";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Image, View, type StyleProp, type ViewStyle } from "react-native";
 
 const SIZES = { sm: 28, md: 36, lg: 48, xl: 64 } as const;
@@ -40,21 +40,13 @@ function initialsOf(name?: string | null) {
     .join("");
 }
 
-export function Avatar({
-  name,
-  uri,
-  size = "md",
-  status,
-  style,
-}: AvatarProps) {
+export function Avatar({ name, uri, size = "md", status, style }: AvatarProps) {
   const { theme } = useTheme();
   const px = typeof size === "number" ? size : SIZES[size];
-  const [failed, setFailed] = useState(false);
+  // Remembers which uri failed, so a new image gets a fresh chance to load.
+  const [failedUri, setFailedUri] = useState<string | undefined>();
 
-  // A new image gets a fresh chance to load.
-  useEffect(() => setFailed(false), [uri]);
-
-  const showImage = !!uri && !failed;
+  const showImage = !!uri && failedUri !== uri;
   const dot = Math.max(8, Math.round(px * 0.28));
   const statusColor = {
     online: theme.success,
@@ -79,7 +71,7 @@ export function Avatar({
         {showImage ? (
           <Image
             source={{ uri }}
-            onError={() => setFailed(true)}
+            onError={() => setFailedUri(uri)}
             style={{ width: px, height: px }}
             accessibilityLabel={name ?? undefined}
           />

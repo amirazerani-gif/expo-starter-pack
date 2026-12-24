@@ -21,7 +21,7 @@ import { Text } from "@/components/ui/text";
 import { useTheme } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { DrawerContent, type DrawerLink } from "./drawerContent";
@@ -51,7 +51,7 @@ export function AppTabBar({
   const [open, setOpen] = useState(false);
   // The panel stays mounted only while open or animating, so its hooks idle otherwise.
   const [mounted, setMounted] = useState(false);
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   const setMenu = useCallback(
     (next: boolean) => {
