@@ -259,10 +259,11 @@ export default {
     );
     plan.docLines(
       "README.md",
-      /^ {2}i18n\/\s+Translations: languages/,
+      /^ {2}i18n\/\s+i18next setup|^i18n\/\s+Translations:/,
       "the i18n/ line of the project tree",
     );
     plan.docLines("README.md", /^\| `npm run lang` \|/, "the lang command row");
+    plan.docLines("README.md", /^\| `languages` \|/, "the languages check row");
     plan.docLines(
       "README.md",
       /^\| `i18next`, `react-i18next`, `expo-localization` \|/,

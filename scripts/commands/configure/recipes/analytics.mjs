@@ -64,7 +64,7 @@ export default {
     plan.docSection("README.md", "Analytics", 2);
     plan.docLines(
       "README.md",
-      /^ {2}analytics\/\s+Where analytics events go/,
+      /^ {2}analytics\/\s+The analytics API|^analytics\/adapters\.ts\s/,
       "the analytics/ line of the project tree",
     );
     plan.docLines(

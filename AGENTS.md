@@ -11,7 +11,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - `npx expo start` (add `-c` to clear the cache; env values are baked in at build time). It validates the environment first: see "Environment variables"
 - `npm run mock` serves the demo API on port 4010
 - `npm run gen:api` regenerates `api/schema.d.ts` from the spec (`OPENAPI_URL` or `openapi/openapi.yaml`)
-- `npm run check` runs the type-check, the env check, lint and expo-doctor in one report. It must have no blocking failure before you finish a task (lint is reported, not blocking). `npx tsc --noEmit` is the type-check alone
+- `npm run check` runs every project check in one report. It must have no blocking failure before you finish a task (lint is reported, not blocking). `npx tsc --noEmit` is the type-check alone
 - `npm run check -- --skip doctor` when offline (expo-doctor needs internet); `--json` writes `check-report.json`
 - `npm run cli` lists the script commands; `npm run cli -- help <command>` shows a command's options
 - `npm run lang` lists the app languages and checks them; `-- add <code>` and `-- remove <code>` change them (see "Text and languages")
@@ -76,7 +76,7 @@ Expo SDK 58 template (React Native 0.88, React 19.3, TypeScript strict, New Arch
 - Keys are grouped by area (`common`, `auth`, `nav`, `errors`, `items`, ...). Reuse a `common.*` key before adding a new one. Values with data use interpolation (`{{title}}`), never string concatenation. Plurals use `_one` / `_other` suffixes.
 - Languages are configured in `i18n/languages.ts` only. Add or remove one with `npm run lang -- add <code>` / `npm run lang -- remove <code>`, never by hand: the command also creates the locale file and updates `supportedLocales` of the `expo-localization` plugin in `app.json`, and `npm run check` fails if they disagree. A new locale starts as a copy of English: translate its values and keep the keys and `{{placeholders}}`. Change the language with `setLanguage()` or `useLanguage()`, never by calling `i18n.changeLanguage` directly: it also saves the choice and applies the layout direction.
 - Layouts must work right-to-left. Use normal row, margin and `left` / `right` styles (they flip by themselves). Anything physical (a measured position, `translateX`, a transform) must reverse when `isRtlLayout()` (`lib/i18n/direction.ts`) is true. Use `Icon` for directional icons, so they mirror.
-- The in-app guide, component docs and the cache panel are developer documentation: they stay in English and do not use `t()`.
+- The in-app guide, component docs and cache panel are translated too: their keys live under the top-level `dev` key of each locale file. Code samples stay in English.
 
 ## Navigation and auth
 

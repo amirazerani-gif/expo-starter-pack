@@ -151,7 +151,7 @@ export default {
     plan.docSection("README.md", "Social Login", 2);
     plan.docLines(
       "README.md",
-      /^ {2}social\/\s+Which social logins are offered/,
+      /^ {2}social\/\s+The sign-in adapters|^social\/providers\.ts\s/,
       "the social/ line of the project tree",
     );
     plan.docReplace(

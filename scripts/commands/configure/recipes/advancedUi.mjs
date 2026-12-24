@@ -77,6 +77,20 @@ export default {
 
     plan.dropPackages(ADVANCED_PACKAGES);
 
+    // expo-doctor no longer needs to skip the renderer once it is gone.
+    plan.json(
+      "package.json",
+      (pkg) => {
+        const check = pkg.expo?.doctor?.reactNativeDirectoryCheck;
+        if (!check?.exclude) return;
+        check.exclude = check.exclude.filter(
+          (name) => !ADVANCED_PACKAGES.includes(name),
+        );
+        if (!check.exclude.length) delete pkg.expo;
+      },
+      what,
+    );
+
     plan.docSection("README.md", "Advanced components", 3);
     for (const [re, label] of [
       [/^ {2}media\/\s+pickMedia/, "the media/ line of the project tree"],
@@ -84,6 +98,11 @@ export default {
       [/^ {2}map\/\s+The HTML page of the maps/, "the map/ line"],
     ])
       plan.docLines("README.md", re, label);
+    plan.docLines(
+      "README.md",
+      /^\| `expo-camera`, `expo-image-picker`/,
+      "the advanced UI dependency row",
+    );
     plan.docSection("ARCHITECTURE.md", "Advanced components (optional)", 4);
     for (const [re, label] of [
       [/^- The UI kit has an essential part/, "the essential and advanced rule"],

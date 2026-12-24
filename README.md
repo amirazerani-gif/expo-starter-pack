@@ -28,7 +28,7 @@ npx create-expo-app my-app --template @amirgazerani/expo-starter-pack
 - **UI kit and theme.** Token-based theme with light and dark mode, one size scale, one place to set the font, and a full set of documented components (buttons, inputs, switches, dropdowns, modals, toasts and more). See [The UI Kit](#the-ui-kit).
 - **Mock backend.** `npm run mock` serves the demo contract with Prism, so login, items and profile work immediately.
 - **Environment validation.** The `EXPO_PUBLIC_*` values are checked before anything is bundled, so a leftover placeholder, a typo or a forgotten variable stops with a clear message instead of failing at runtime or shipping pointing at the wrong server. See [Environment Validation](#environment-validation).
-- **Project checks and CI.** `npm run check` runs the type-check, the environment check, lint and `expo-doctor` in one report, and a GitHub Actions workflow runs it on every push to `main` and every pull request. See [Project Checks and CI](#project-checks-and-ci).
+- **Project checks and CI.** `npm run check` runs the type-check, environment check, lint, `expo-doctor` and more in one report, and a GitHub Actions workflow runs it on every push to `main` and every pull request. See [Project Checks and CI](#project-checks-and-ci).
 - **One CLI for the scripts.** `npm run cli` lists them. They are plain Node files you can open and change. See [Commands](#commands).
 - **A guide inside the app.** The Home and Data tabs document the template with live examples, and the demo dashboard shows every data pattern working. Remove all of it with one command.
 
@@ -54,7 +54,7 @@ In `.env`, set `EXPO_PUBLIC_API_DEV_URL` to `http://<your-LAN-IP>:4010` so a phy
 
 The mock returns canned responses and stores nothing: any credentials work, and created or edited items are not saved. It exists so you can see the architecture working.
 
-> Prefer GitHub? `gh repo create my-app --template amirazerani-gif/expo-starter-pack --clone --private` works too.
+> Prefer GitHub? `gh repo create my-app --template amirazerani-gif/expo-starter-pack --clone --private` works too. A repository created this way keeps the template's own identity: in `app.json`, change `name`, `slug`, `scheme`, `ios.bundleIdentifier` and `android.package`, and delete `extra.eas` (run `eas init` to link your own EAS project). Keep the Android package name in the `scheme` array, because Google sign-in returns to it.
 
 ## Removing the Example
 
@@ -69,7 +69,7 @@ It deletes the example, removes the resources nothing uses afterwards, and leave
 
 `configure` also asks which optional features to keep: **languages** (English and Arabic, the language picker and right-to-left support), **social login**, **analytics** and the **advanced UI kit** (rich text, camera and scanner, media picking and maps; tick to keep, untick to remove). Removing the languages leaves an English-only, left-to-right app: every `t("key")` in the code is replaced by its English text (a text with a value becomes a template string), and the locale files, the language picker, the `lang` command and its check, the layout-direction code and the i18next packages go. The type-check afterwards confirms nothing was missed. A removed feature takes its files, its packages, its `app.json` entries, its `.env` variables and its documentation with it. Each package is checked against the code that is left, so a package another file still imports is kept. In a script, pass `--remove i18n,social,analytics,advanced-ui --yes`. It runs `npm install` itself when packages were removed (`--skip-install` to skip it), so the lockfile matches. Afterwards, rebuild the native app. The example app is always removed too; there is no separate command for it.
 
-Afterwards, the README, this file's structure section and ARCHITECTURE.md still describe the example: update them for your app.
+Afterwards, README.md, ARCHITECTURE.md and AGENTS.md still describe the example: update them for your app.
 
 ## Connecting Your Own Backend
 
@@ -109,7 +109,7 @@ Do the same for `hooks/resources/dev` imports (`git grep -n "resources/dev"`): t
 - Different error body: edit `ErrorBody` and `fieldErrors` in `api/errors.ts`.
 - Different auth rules: edit the middleware in `api/client.ts` (the header and the sign-out status).
 
-**6. Replace the sample screens.** Point the login fields at your credentials, and build your own dashboard group (or run the strip script for an empty one).
+**6. Replace the sample screens.** Point the login fields at your credentials, and build your own dashboard group (or run `npm run configure` to start from an empty one).
 
 ## Environment Validation
 
@@ -158,12 +158,13 @@ npm run env:status                       # show whether it is on
 
 ## Project Checks and CI
 
-`npm run check` runs four checks in parallel and prints one report:
+`npm run check` runs these checks in parallel and prints one report:
 
 | Check | What it runs | If it fails |
 |---|---|---|
 | `tsc` | The type-check | Fails the run |
 | `env` | The environment validation, plus a test that `.env.example` lists every variable of the schema | Fails the run |
+| `languages` | The language list, the locale files and `app.json` agree | Fails the run |
 | `doctor` | `expo-doctor` (needs internet access) | Fails the run |
 | `lint` | eslint with `eslint-config-expo` | Reported, does not fail the run |
 
@@ -182,6 +183,10 @@ The exit code is 0 when no blocking check failed, 1 when one found problems, and
 **CI.** `.github/workflows/ci.yml` runs `npm run check` on every push to `main` and every pull request. It annotates the files with their problems (errors for blocking checks, warnings for lint), writes a summary on the run page and uploads `check-report.json` as an artifact. It installs with `npm ci` when a `package-lock.json` is committed, so commit the lockfile.
 
 `expo-doctor` compares your dependencies with the versions Expo currently expects for your SDK, so it starts failing when Expo publishes patch updates. `npx expo install --check` lists them and `npx expo install --fix` applies them.
+
+## EAS Builds
+
+`eas.json` has three build profiles: `development`, `preview` and `production`. Run `eas init` first to link the project to your own EAS account. The `development` profile builds a development client, so EAS asks to install `expo-dev-client` the first time. Set your `EXPO_PUBLIC_*` variables in the matching EAS environment, because `.env` is not uploaded.
 
 ## Persisted Cache
 
@@ -321,7 +326,7 @@ A provider shows a button only where it is configured: with no Google client ID,
 1. In the Google Cloud console create a project, open **Google Auth Platform**, fill in the consent screen (audience **External**) and add your account under **Audience, Test users**.
 2. **Clients, Create client**: an **iOS** client (your bundle ID) and an **Android** client (your package name and the SHA-1 of the key your build is signed with).
 3. On the Android client, under **Advanced settings**, turn on **Enable custom URI scheme**. Google blocks it by default and the sign-in cannot return to the app without it.
-4. Put both IDs in `.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`. Nothing in `app.json` needs editing: `app.config.ts` adds the iOS redirect scheme from the iOS ID.
+4. Put both IDs in `.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`. `app.config.ts` adds the iOS redirect scheme from the iOS ID. Android returns to the package name, which must be listed in the `scheme` array of `app.json`: a project from the npm template already has it, and if you rename `android.package`, rename that scheme too.
 5. Rebuild the native app (`npx expo prebuild --clean`, then `npx expo run:android` or `run:ios`). Expo Go cannot run Google sign-in, and a changed scheme list needs a new native build.
 
 Getting the SHA-1: for a local debug build run `keytool -list -v -keystore android\app\debug.keystore -alias androiddebugkey -storepass android -keypass android`; for an EAS build run `eas credentials`. Debug and release keys differ, so each needs its own Android client.
@@ -442,7 +447,7 @@ On iOS and Android the layout direction is fixed when the app starts, so switchi
 
 - `expo-localization` is a native module: rebuild the development build after pulling this (`npx expo run:android`, `npx expo run:ios` or a new EAS build).
 - The default font, Poppins, has no Arabic letters, so Arabic text falls back to the system font. To use an Arabic font, add it in `theme/typography.ts`.
-- The in-app guide (Home and Data tabs), the component docs and the cache panel are developer documentation and stay in English. The sign-in screen, navigation, errors, offline banner and the demo dashboard are translated.
+- The whole example is translated, including the in-app guide and component docs (under the `dev` key of each locale file). Code samples stay in English.
 - `npm run configure` removes the example's translations along with its screens: the `dev` key of every locale file.
 
 ## Project Structure
@@ -459,6 +464,7 @@ components/
   ui/                      The UI kit
   navigation/              Tab bar, header, drawer content, offline banner, language switcher
   dev/                     Building blocks and live demos for the guide (example only)
+  skeleton/dev/            Loading placeholders of the demo screens (example only)
 theme/                     Tokens, size scale, typography, useTheme()
 api/
   client.ts                The openapi-fetch client, middleware, unwrap, multipart
@@ -468,22 +474,27 @@ api/
   types.ts                 JsonBody / ResData / ResItem type helpers
   schema.d.ts              GENERATED from the OpenAPI spec (do not edit)
 hooks/
-  core/                    Prebuilt hooks (ErrorToastListener, usePresence, useIsOffline, useLanguage)
+  core/                    Prebuilt hooks (ErrorToastListener, usePresence, useRefreshControl, useIsOffline, useLanguage)
   resources/dev|prod/      One file per API resource (*.r.ts)
 stores/
   core/                    Error store
   dev|prod/                Auth store
 lib/
   cache/                   The saved query cache: persister, storage, clearing
-  i18n/                    Translations: languages, locale files, direction, switching
-  social/                  Which social logins are offered (providers.ts)
+  i18n/                    i18next setup, language choice and layout direction
+  social/                  The sign-in adapters (OpenID and Apple)
   media/                   pickMedia (gallery and files) and the MediaAsset type
   location/                Current position, place search and address lookup (expo-location)
   map/                     The HTML page of the maps (Leaflet)
-  analytics/               Where analytics events go (adapters.ts)
+  analytics/               The analytics API and its adapters
   constants/dev/           The guide's text (example only)
   queryClient.ts           The query client and everything wired to it
 openapi/openapi.yaml       Demo contract served by the mock
+social/providers.ts        Which social logins are offered
+analytics/adapters.ts      Where analytics events go
+i18n/                      Translations: languages.ts and locales/
+app.config.ts              Config that depends on .env, on top of app.json
+eas.json                   EAS build and submit profiles
 scripts/
   cli.mjs                  The one entry point (npm run cli)
   commands/                check/, env/ (the env rules), configure/, gen-api.mjs
@@ -525,7 +536,7 @@ These need a WebView, native modules or device permissions, so they are optional
 | `npx expo start` | Start the app (`-c` clears the cache). The environment is checked first |
 | `npm run mock` | Serve the demo API on port 4010 |
 | `npm run gen:api` | Regenerate `api/schema.d.ts` from the spec |
-| `npm run check` | Type-check, environment, lint and `expo-doctor` in one report (see above) |
+| `npm run check` | Every project check in one report (see above) |
 | `npm run check:env` | Validate the `EXPO_PUBLIC_*` variables |
 | `npm run env:off`, `env:on`, `env:status` | Turn the environment validation off or on, or show its state |
 | `npm run lang` | List the app languages, check them, or `-- add fr` / `-- remove fr` (see [Languages](#languages)) |
@@ -549,6 +560,8 @@ Everything in `scripts/` is plain Node (`.mjs`, no dependencies) behind one entr
 | `expo-crypto`, `expo-apple-authentication` | PKCE for the OpenID sign-in, and the native Apple sheet |
 | `posthog-react-native`, `expo-file-system`, `expo-application`, `expo-device` | PostHog analytics and its Expo peer packages |
 | `@react-native-community/netinfo` | Connectivity for the offline screen and query pausing |
+| `@tanstack/react-query-persist-client`, `@tanstack/query-async-storage-persister`, `expo-sqlite` | The saved query cache |
+| `expo-camera`, `expo-image-picker`, `expo-video`, `expo-document-picker`, `expo-location`, `react-native-webview`, `react-native-pell-rich-editor`, `react-native-render-html` | The advanced UI kit (optional) |
 | `react-native-size-matters` | Responsive scaling |
 | `expo-linear-gradient` | Gradient buttons and cards |
 | `@expo/vector-icons` | Icons (Ionicons) |

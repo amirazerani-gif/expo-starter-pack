@@ -197,7 +197,7 @@ deleteItem.mutate({ params: { path: { item: item.id } } });
 
 ### File uploads
 
-Wrap the file in `multipart()`. The file is `{ uri, name, type }`, which is what an image picker returns. The template has no picker, because that is a package your app adds.
+Wrap the file in `multipart()`. The file is `{ uri, name, type }`, which is what an image picker returns. That is the shape image and document pickers return. The example has no upload demo, because the mock has no upload endpoint.
 
 ```ts
 upload.mutate(multipart({ avatar: { uri, name, type } }));
@@ -543,8 +543,8 @@ The language list and translation files are in `i18n/`; `lib/i18n/` holds the co
 
 | File | Role |
 |---|---|
-| `languages.ts` | The one place that describes the languages: `LANGUAGES` (code, own-language name, `rtl`, locale file), `LanguagePreference` (`"system"` or a code), `FALLBACK_LANGUAGE` |
-| `locales/*.json` | The text, one file per language. Keys are typed from `en.json`; `ar` must contain the same keys (`satisfies typeof en`) |
+| `i18n/languages.ts` | The one place that describes the languages: `LANGUAGES` (code, own-language name, `rtl`, locale file), `LanguagePreference` (`"system"` or a code), `FALLBACK_LANGUAGE` |
+| `i18n/locales/*.json` | The text, one file per language. Keys are typed from `en.json`; `ar` must contain the same keys (`satisfies typeof en`) |
 | `index.ts` | Starts i18next with resources built from `LANGUAGES`, resolves the language, applies the direction, exports `setLanguage`, `refreshSystemLanguage` and the i18n instance |
 | `direction.ts` | `applyDirection`, `restartApp`, `isRtlLayout()` |
 | `storage.ts` / `storage.web.ts` | The saved choice: SQLite kv-store (read synchronously, so there is no flash of the wrong language) or `localStorage` |
@@ -691,14 +691,14 @@ Production bundles (`NODE_ENV=production`) add rules: `EXPO_PUBLIC_IS_TESTING=tr
 
 ### Releasing (maintainers)
 
-`npm run cli -- release 58.0.0` builds the package from the committed files (`git archive`, never the working tree), adapts the copy, runs `npm pack`, checks the file list against a required and a forbidden list, and scaffolds a test app with `create-expo-app`. `--publish` then publishes and tags, `--latest` also moves the `latest` tag, and `--ref <ref>` releases an older commit. The command is excluded from the published template by `.gitattributes`.
+`npm run cli -- release 58.0.0` builds the package from the committed files (`git archive`, never the working tree), adapts the copy (package identity, `gitignore`, placeholder URL schemes and bundle ids, no EAS project id), runs `npm pack`, checks the file list against a required and a forbidden list, and scaffolds a test app with `create-expo-app`. `--publish` then publishes and tags, `--latest` also moves the `latest` tag, and `--ref <ref>` releases an older commit. The command is excluded from the published template by `.gitattributes`.
 
 ## Conventions
 
 - Files: components and hooks camelCase, screens PascalCase, resources `Name.r.ts`.
 - Imports use the `@/` alias.
 - Commits are conventional (`feat:`, `fix:`, `docs:`, `chore:`).
-- Run `npm run check` before committing: the type-check, the environment check and `expo-doctor` must pass (lint is reported).
+- Run `npm run check` before committing: every blocking check must pass (lint is reported).
 
 ## Quick Reference
 

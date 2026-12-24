@@ -51,6 +51,26 @@ export function getHomeContent(t: TFunction) {
       title: t("dev.home.content.features.mock.title"),
       text: t("dev.home.content.features.mock.text"),
     },
+    {
+      icon: "cloud-offline-outline",
+      title: t("dev.home.content.features.offline.title"),
+      text: t("dev.home.content.features.offline.text"),
+    },
+    {
+      icon: "language-outline",
+      title: t("dev.home.content.features.languages.title"),
+      text: t("dev.home.content.features.languages.text"),
+    },
+    {
+      icon: "extension-puzzle-outline",
+      title: t("dev.home.content.features.addons.title"),
+      text: t("dev.home.content.features.addons.text"),
+    },
+    {
+      icon: "construct-outline",
+      title: t("dev.home.content.features.tooling.title"),
+      text: t("dev.home.content.features.tooling.text"),
+    },
   ];
 
   const QUICK_START: { title: string; text: string; code?: string }[] = [
@@ -86,16 +106,22 @@ screens/
   dev/             the Home, Data and dashboard screens (example only)
 components/
   ui/              the UI kit
-  navigation/      tab bar, header, drawer content
+  navigation/      tab bar, header, drawer, offline banner, languages
   dev/             the guide's building blocks and examples (example only)
 i18n/              languages.ts and the translation files
 theme/             tokens, sizes, typography, useTheme()
 api/               client, ApiError, types, pagination, generated schema
 hooks/
-  core/            error toasts, usePresence
+  core/            shared hooks: errors, offline, language, refresh
   resources/       one *.r.ts file per API resource
 stores/            auth and error stores
+social/            which social logins are offered
+analytics/         where analytics events go
 lib/
+  cache/           the saved query cache
+  i18n/            language choice and layout direction
+  social/          the sign-in adapters
+  analytics/       the analytics API
   constants/dev/   the guide's text (example only)
   queryClient.ts   the query client and its wiring
 openapi/           the demo contract served by the mock

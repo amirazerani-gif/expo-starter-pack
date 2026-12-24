@@ -217,6 +217,22 @@
           "mock": {
             "title": "Mock backend",
             "text": "npm run mock serves the demo contract, so the login, items and profile work immediately."
+          },
+          "offline": {
+            "title": "Offline and saved cache",
+            "text": "Server data is saved to disk and restored at launch. While offline, requests wait and a banner says so."
+          },
+          "languages": {
+            "title": "English and Arabic",
+            "text": "Left-to-right and right-to-left, with typed translation keys and one command to add or remove a language."
+          },
+          "addons": {
+            "title": "Social login and analytics",
+            "text": "Google and Apple sign-in, and one analytics.track() call with PostHog behind it. Google and PostHog need your own keys."
+          },
+          "tooling": {
+            "title": "Checks and configure",
+            "text": "npm run check reports on the whole project and runs in CI. npm run configure removes the example and the features you do not want."
           }
         },
         "steps": {
@@ -249,7 +265,7 @@
           },
           "name": {
             "title": "Name your app",
-            "text": "Set the name, slug, scheme and bundle identifiers in app.json."
+            "text": "Set the name, slug, scheme and bundle identifiers in app.json. Keep the Android package name in the scheme list: Google sign-in returns to it."
           },
           "backend": {
             "title": "Connect your backend",
@@ -338,7 +354,7 @@
         "s37": "A hook that targets one record does not take the id as an argument. The screen passes it in the path params when it calls mutate, so one hook serves every row. After the delete, the hook drops that item's cached detail instead of refetching it, which would 404, and refreshes the list.",
         "s38": "File uploads",
         "s39": "multipart() builds the form body",
-        "s40": "Wrap the file in multipart() and the client sends multipart/form-data. The file is { uri, name, type }, which is what an image picker returns. The template has no upload demo and no picker, because picking a file needs a package your app adds itself. The hook below is the pattern for an upload endpoint in your spec. Checked against the library and the types, not on a physical device.",
+        "s40": "Wrap the file in multipart() and the client sends multipart/form-data. The file is { uri, name, type }, the shape image and document pickers return. There is no upload demo, because the mock has no upload endpoint. The hook below is the pattern for an upload endpoint in your spec. Checked against the library and the types, not on a physical device.",
         "s41": "Auth and protected screens",
         "s42": "How the session works and how it drives navigation.",
         "s43": "The token and the session",

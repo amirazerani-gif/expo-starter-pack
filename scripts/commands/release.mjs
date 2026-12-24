@@ -231,10 +231,13 @@ export default async function main(argv) {
   writeJson(pkgPath, pkg);
 
   // app.json: replace the real identifiers with placeholders, so every app
-  // scaffolded from the template gets its own scheme and bundle ids.
+  // scaffolded from the template gets its own schemes and bundle ids. The
+  // package name is also a scheme because Google sign-in on Android returns to
+  // it. The EAS project id belongs to this repository and is removed.
   const app = readJson(appPath);
   const expo = app.expo ?? app;
-  expo.scheme = PLACEHOLDER;
+  expo.scheme = [PLACEHOLDER, `com.${PLACEHOLDER}`];
+  if (expo.extra) delete expo.extra.eas;
   if (expo.ios) expo.ios.bundleIdentifier = `com.${PLACEHOLDER}`;
   if (expo.android) expo.android.package = `com.${PLACEHOLDER}`;
   writeJson(appPath, app);
@@ -320,10 +323,12 @@ export default async function main(argv) {
       const e = a.expo ?? a;
       if (e.name !== appName || e.slug !== appName)
         problems.push(`app.json name/slug are not "${appName}"`);
-      if (e.scheme !== "scaffoldtest")
-        problems.push(
-          `scheme is "${e.scheme}", expected "scaffoldtest" (placeholder not replaced)`,
-        );
+      const schemes = [e.scheme ?? []].flat();
+      for (const s of ["scaffoldtest", "com.scaffoldtest"])
+        if (!schemes.includes(s))
+          problems.push(`the scheme "${s}" is missing from app.json`);
+      if (e.extra?.eas)
+        problems.push("the template's EAS project id is left in app.json");
       if (e.ios?.bundleIdentifier !== "com.scaffoldtest")
         problems.push(`iOS bundleIdentifier is "${e.ios?.bundleIdentifier}"`);
       if (e.android?.package !== "com.scaffoldtest")
